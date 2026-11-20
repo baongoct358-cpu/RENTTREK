@@ -233,10 +233,29 @@
 </div>
 
 <button class="fab" data-open-bag>Túi thuê <b data-count>0</b></button>
+
+<!-- Zalo Chat Widget & Greeting Popup -->
+<div class="zalo-widget" id="zalo-widget">
+  <div class="zalo-popup" id="zalo-popup">
+    <button class="zalo-popup-close" id="zalo-popup-close" aria-label="Đóng popup">×</button>
+    <div class="zalo-popup-body">
+      <strong style="display:block;margin-bottom:4px;color:var(--moss)">Tư vấn trực tiếp 💬</strong>
+      Chào bạn 👋 Bạn cần tư vấn đồ trekking/camping? Nhắn Zalo shop hỗ trợ ngay nhé!
+    </div>
+    <a class="zalo-popup-btn" href="https://zalo.me/0798138804" target="_blank" rel="noopener">
+      Nhắn Zalo ngay →
+    </a>
+  </div>
+  <a class="zalo-btn" id="zalo-btn" href="https://zalo.me/0798138804" target="_blank" rel="noopener" aria-label="Chat qua Zalo" data-hover="Chat Zalo">
+    <span class="zalo-badge"></span>
+    <span style="font-family:system-ui,-apple-system,sans-serif;font-weight:800;font-size:16px;letter-spacing:-0.2px;color:#fff">Zalo</span>
+  </a>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js"></script>
-<script src="store.js"></script>
+<script src="store.js?v=match3"></script>
 <script>
 // ---------- hero: núi trùng điệp + mây + sương ----------
 (() => {
@@ -367,6 +386,6 @@
 })();
 
 </script>
-<script src="shop.js"></script>
+<script src="shop.js?v=match3"></script>
 </body>
 </html>

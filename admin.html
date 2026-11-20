@@ -180,7 +180,10 @@ textarea{min-height:90px;resize:vertical}
         <button class="tab" data-f="trang-phuc" aria-pressed="false">Trang phục</button>
         <button class="tab" data-f="phu-kien" aria-pressed="false">Phụ kiện</button>
       </div>
-      <button class="btn ghost sm hidden" id="reset-demo">Khôi phục dữ liệu mẫu</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn ghost sm" id="sync-real" style="border-color:var(--moss);color:var(--moss);font-weight:600">⚡ Đồng bộ 47 sản phẩm thực</button>
+        <button class="btn ghost sm hidden" id="reset-demo">Khôi phục dữ liệu mẫu</button>
+      </div>
     </div>
     <div class="list" id="list"></div>
   </main>
@@ -271,7 +274,7 @@ textarea{min-height:90px;resize:vertical}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js"></script>
-<script src="store.js"></script>
+<script src="store.js?v=match3"></script>
 <script>
 const S = window.RTStore;
 const $ = s => document.querySelector(s);
@@ -350,8 +353,38 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
   filter = t.dataset.f; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === t)); render();
 }));
 $('#reset-demo').addEventListener('click', async () => {
-  if (!confirm('Khôi phục 9 sản phẩm mẫu? Mọi thay đổi demo sẽ mất.')) return;
+  if (!confirm('Khôi phục dữ liệu mẫu? Mọi thay đổi demo sẽ mất.')) return;
   S.reset(); await reload(); toast('Đã khôi phục dữ liệu mẫu');
+});
+$('#sync-real')?.addEventListener('click', async () => {
+  if (!confirm('Bạn có muốn đồng bộ lại 47 sản phẩm thực tế (khớp chính xác ảnh và tên, dọn dẹp các sản phẩm mẫu cũ)?')) return;
+  const btn = $('#sync-real');
+  btn.disabled = true;
+  btn.textContent = 'Đang đồng bộ...';
+  try {
+    // 1. Dọn dẹp sản phẩm mẫu cũ nếu còn
+    const oldIds = ['ao-khoac', 'ao-ni', 'quan', 'giay-thap', 'giay-cao', 'mu', 'kinh', 'balo', 'gay'];
+    for (const oldId of oldIds) {
+      try { await S.remove(oldId); } catch(e) {}
+    }
+    // 2. Nạp 47 sản phẩm thực tế
+    const list = S.REAL_PRODUCTS || S.DEFAULT_PRODUCTS || [];
+    if (!list.length) {
+      throw new Error('Chưa nạp được danh sách sản phẩm. Bạn hãy bấm Ctrl+F5 hoặc Cmd+Shift+R để làm mới trang.');
+    }
+    let count = 0;
+    for (const p of list) {
+      await S.save(p);
+      count++;
+    }
+    toast(`Đã đồng bộ thành công ${count} sản phẩm thực!`);
+    await reload();
+  } catch (err) {
+    toast('Lỗi khi đồng bộ: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Đồng bộ 47 sản phẩm thực';
+  }
 });
 
 // ---------- editor ----------
