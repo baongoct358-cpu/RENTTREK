@@ -29,7 +29,7 @@ function makeCard(p, i, { uniform = false, delay = 0, home = false } = {}) {
   if (wide) el.style.gridColumn = '1/-1';
   el.innerHTML = `
     <div class="ph"${wide ? ' style="aspect-ratio:21/8"' : ''}>
-      <img loading="lazy" src="${esc(IMG(src, wide ? 1800 : 900))}" alt="${esc(p.name)}">
+      <img loading="lazy" src="${esc(IMG(src, wide ? 1800 : 900))}" alt="${esc(p.name)}" onerror="if(!this.dataset.err){this.dataset.err='1';this.src='${esc(src)}?v='+Date.now()}">
       <span class="price-tag">Xem chi tiết →</span>
     </div>
     <div class="info">
@@ -291,3 +291,28 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     cur$.querySelector('span').textContent = h?.dataset.hover ? h.dataset.hover.toUpperCase() : '';
   });
 }
+
+// ---------- Zalo Chat Widget & Greeting Popup ----------
+(() => {
+  const popup = document.getElementById('zalo-popup');
+  const closeBtn = document.getElementById('zalo-popup-close');
+  const zaloBtn = document.getElementById('zalo-btn');
+  if (!popup || !zaloBtn) return;
+
+  // Tự động mở popup sau 2 giây nếu khách chưa đóng
+  let popupTimer = setTimeout(() => {
+    if (!sessionStorage.getItem('rt_zalo_dismissed')) {
+      popup.classList.add('active');
+    }
+  }, 2000);
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      popup.classList.remove('active');
+      sessionStorage.setItem('rt_zalo_dismissed', '1');
+      clearTimeout(popupTimer);
+    });
+  }
+})();
+

@@ -181,7 +181,8 @@ textarea{min-height:90px;resize:vertical}
         <button class="tab" data-f="phu-kien" aria-pressed="false">Phụ kiện</button>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn ghost sm" id="sync-real" style="border-color:var(--moss);color:var(--moss);font-weight:600">⚡ Đồng bộ 47 sản phẩm thực</button>
+        <button class="btn ghost sm" id="sync-real" style="border-color:var(--moss);color:var(--moss);font-weight:600">⚡ Đồng bộ tất cả</button>
+        <button class="btn sm" id="add-gay" style="background:var(--moss);color:#fff;font-weight:600" title="Nạp 5 mẫu gậy trekking đầy đủ thông số vào mục Phụ kiện để bạn chỉ việc gắn ảnh">+ Nạp 5 gậy trekking mẫu</button>
         <button class="btn ghost sm hidden" id="reset-demo">Khôi phục dữ liệu mẫu</button>
       </div>
     </div>
@@ -274,7 +275,7 @@ textarea{min-height:90px;resize:vertical}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=match3"></script>
+<script src="store.js?v=gay1"></script>
 <script>
 const S = window.RTStore;
 const $ = s => document.querySelector(s);
@@ -377,13 +378,41 @@ $('#sync-real')?.addEventListener('click', async () => {
       await S.save(p);
       count++;
     }
-    toast(`Đã đồng bộ thành công ${count} sản phẩm thực!`);
+    toast(`Đã đồng bộ thành công ${count} sản phẩm!`);
     await reload();
   } catch (err) {
     toast('Lỗi khi đồng bộ: ' + err.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = '⚡ Đồng bộ 47 sản phẩm thực';
+    btn.textContent = '⚡ Đồng bộ tất cả';
+  }
+});
+
+$('#add-gay')?.addEventListener('click', async () => {
+  const poles = S.TREKKING_POLES || [];
+  if (!poles.length) {
+    toast('Chưa tải được danh sách gậy mẫu. Hãy bấm Cmd+Shift+R làm mới trang!', true);
+    return;
+  }
+  const btn = $('#add-gay');
+  btn.disabled = true;
+  btn.textContent = 'Đang nạp 5 gậy...';
+  try {
+    let count = 0;
+    for (const p of poles) {
+      await S.save(p);
+      count++;
+    }
+    toast(`Đã thêm thành công ${count} mẫu gậy trekking vào mục Phụ kiện!`);
+    // Chuyển sang tab phụ kiện để người dùng thấy ngay
+    filter = 'phu-kien';
+    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === 'phu-kien'));
+    await reload();
+  } catch (err) {
+    toast('Lỗi khi nạp gậy trekking: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '+ Nạp 5 gậy trekking mẫu';
   }
 });
 

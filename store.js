@@ -1509,6 +1509,133 @@
     ],
     "sort": 470,
     "visible": true
+  },
+  {
+    "id": "gay-001",
+    "cat": "phu-kien",
+    "type": "Gậy",
+    "name": "Gậy trekking nhôm khóa bật 3 đoạn – GT-01",
+    "sub": "Hợp kim nhôm 7075 siêu bền · Khóa bật nhanh Quick-Lock",
+    "price": 35000,
+    "priceMax": null,
+    "img": "images/products/placeholder-gay.svg",
+    "homeImg": null,
+    "sizes": [
+      "Chỉnh 65–135cm"
+    ],
+    "layout": "w4 r2",
+    "desc": "Gậy trekking hợp kim nhôm 7075 siêu bền, chịu tải tốt khi leo dốc và xuống dốc. Khóa bật hợp kim giúp chỉnh độ dài nhanh chóng, tay cầm EVA êm tay thấm hút mồ hôi.",
+    "spec": [
+      ["Chất liệu", "Hợp kim nhôm 7075"],
+      ["Cơ chế khóa", "Khóa bật ngoài Quick-Lock"],
+      ["Chiều dài", "Rút gọn 65cm – Kéo dài 135cm"],
+      ["Trọng lượng", "250g / cây"],
+      ["Đặt cọc", "CCCD hoặc tiền mặt"],
+      ["Kèm theo", "Bọc đầu cao su + Bánh bùn"]
+    ],
+    "sort": 480,
+    "visible": true
+  },
+  {
+    "id": "gay-002",
+    "cat": "phu-kien",
+    "type": "Gậy",
+    "name": "Gậy trekking Carbon siêu nhẹ gập 4 đoạn – GT-02",
+    "sub": "Sợi Carbon cao cấp · Gấp gọn 36cm bỏ vừa balo",
+    "price": 50000,
+    "priceMax": null,
+    "img": "images/products/placeholder-gay.svg",
+    "homeImg": null,
+    "sizes": [
+      "Chỉnh 110–130cm"
+    ],
+    "layout": "w4 r2",
+    "desc": "Chất liệu 100% sợi carbon siêu nhẹ, tối ưu trọng lượng cho hành trình dài ngày. Thiết kế gập z-pole 4 đoạn thu nhỏ chỉ còn 36cm, dễ dàng cất trọn bên trong balo.",
+    "spec": [
+      ["Chất liệu", "100% Sợi Carbon"],
+      ["Thiết kế", "Gập 4 đoạn Z-Pole thông minh"],
+      ["Chiều dài", "Gấp gọn 36cm – Mở rộng 110–130cm"],
+      ["Trọng lượng", "195g / cây"],
+      ["Đặt cọc", "CCCD hoặc tiền mặt"],
+      ["Phụ kiện", "Túi đựng gập gọn"]
+    ],
+    "sort": 490,
+    "visible": true
+  },
+  {
+    "id": "gay-003",
+    "cat": "phu-kien",
+    "type": "Gậy",
+    "name": "Gậy trekking giảm chấn chống sốc Anti-Shock – GT-03",
+    "sub": "Lò xo giảm chấn Anti-Shock · Bảo vệ khớp gối khi xuống dốc",
+    "price": 40000,
+    "priceMax": null,
+    "img": "images/products/placeholder-gay.svg",
+    "homeImg": null,
+    "sizes": [
+      "Chỉnh 65–135cm"
+    ],
+    "layout": "w4 r2",
+    "desc": "Tích hợp hệ thống lò xo giảm chấn Anti-Shock triệt tiêu phản lực khi chạm đất, bảo vệ khớp gối và cổ tay tối đa khi xuống dốc gắt. Thân nhôm Duralumin cứng cáp.",
+    "spec": [
+      ["Tính năng", "Giảm chấn lò xo Anti-Shock"],
+      ["Chất liệu", "Hợp kim nhôm Duralumin"],
+      ["Chiều dài", "Chỉnh 65–135cm (3 đoạn)"],
+      ["Đầu gậy", "Thép vonfram siêu cứng"],
+      ["Đặt cọc", "CCCD hoặc tiền mặt"]
+    ],
+    "sort": 500,
+    "visible": true
+  },
+  {
+    "id": "gay-004",
+    "cat": "phu-kien",
+    "type": "Gậy",
+    "name": "Gậy trekking tay cầm bần tự nhiên Cork Grip – GT-04",
+    "sub": "Tay cầm gỗ bần tự nhiên · Thoáng khí chống phồng rộp",
+    "price": 45000,
+    "priceMax": null,
+    "img": "images/products/placeholder-gay.svg",
+    "homeImg": null,
+    "sizes": [
+      "Chỉnh 65–135cm"
+    ],
+    "layout": "w4 r2",
+    "desc": "Tay nắm bằng gỗ bần tự nhiên (Cork) kháng khuẩn, hút ẩm mồ hôi tay cực tốt, càng dùng càng ôm khít lòng bàn tay, không lo trơn trượt hay chai tay trên cung đường dài.",
+    "spec": [
+      ["Tay cầm", "Gỗ bần tự nhiên (Cork)"],
+      ["Khóa", "Khóa kẹp hợp kim đôi"],
+      ["Chiều dài", "65–135cm"],
+      ["Phù hợp", "Cung trek rừng ẩm, đi nhiều ngày"],
+      ["Đặt cọc", "CCCD hoặc tiền mặt"]
+    ],
+    "sort": 510,
+    "visible": true
+  },
+  {
+    "id": "gay-005",
+    "cat": "phu-kien",
+    "type": "Gậy",
+    "name": "Cặp gậy trekking trợ lực chuyên nghiệp (2 cây) – GT-05",
+    "sub": "Combo 1 đôi (2 cây) · Cân bằng đa địa hình đá sỏi",
+    "price": 70000,
+    "priceMax": null,
+    "img": "images/products/placeholder-gay.svg",
+    "homeImg": null,
+    "sizes": [
+      "Chỉnh 65–135cm"
+    ],
+    "layout": "w4 r2",
+    "desc": "Bộ đôi gậy trekking trợ lực đồng bộ giúp phân tán lực đều cho cả hai tay, tạo điểm tựa vững vàng khi vượt suối, vượt dốc đá và bùn lầy. Kèm đầy đủ phụ kiện đế bảo vệ đa địa hình.",
+    "spec": [
+      ["Quy cách", "Bộ 1 cặp (2 cây)"],
+      ["Chất liệu", "Nhôm 7075 cường độ cao"],
+      ["Phụ kiện", "2 bọc cao su + 2 đế móng ngựa + 2 khay bùn"],
+      ["Chiều dài", "65–135cm"],
+      ["Đặt cọc", "CCCD hoặc tiền mặt"]
+    ],
+    "sort": 520,
+    "visible": true
   }
 ];
 
@@ -1577,6 +1704,7 @@
     };
   }
 
+  const TREKKING_POLES = DEFAULT_PRODUCTS.filter(p => p.type === 'Gậy');
   const store = live ? supabaseStore() : demoStore();
-  window.RTStore = Object.assign(store, { DEFAULT_PRODUCTS, REAL_PRODUCTS: DEFAULT_PRODUCTS, imgUrl });
+  window.RTStore = Object.assign(store, { DEFAULT_PRODUCTS, REAL_PRODUCTS: DEFAULT_PRODUCTS, TREKKING_POLES, imgUrl });
 })();

@@ -364,3 +364,20 @@ body>footer{background:var(--moss);color:var(--bg);padding:60px var(--pad) 0;ove
 .plist li::after{pointer-events:none}
 .plist li>a>*{position:relative;z-index:1;transition:color .4s var(--ease)}
 .plist li:hover>a>*{color:var(--paper)}
+
+/* ---------- Zalo Chat Widget & Auto Popup ---------- */
+.zalo-widget{position:fixed;right:24px;bottom:24px;z-index:95;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+.zalo-widget>*{pointer-events:auto}
+.zalo-popup{position:relative;max-width:260px;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 12px 32px rgba(29,32,22,.15);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.45;opacity:0;transform:translateY(10px) scale(.95);transition:opacity .35s var(--ease),transform .35s var(--ease);display:none}
+.zalo-popup.active{display:block;opacity:1;transform:translateY(0) scale(1)}
+.zalo-popup-close{position:absolute;top:6px;right:8px;background:none;border:none;font-size:16px;line-height:1;color:var(--ink-3);cursor:pointer;padding:2px 4px}
+.zalo-popup-close:hover{color:var(--ink)}
+.zalo-popup-body{margin-bottom:8px;padding-right:12px}
+.zalo-popup-btn{display:inline-flex;align-items:center;gap:6px;background:#0068ff;color:#fff !important;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;text-decoration:none;transition:opacity .2s}
+.zalo-popup-btn:hover{opacity:.9}
+.zalo-btn{width:62px;height:62px;border-radius:50%;background:#0068ff;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,104,255,.35);cursor:pointer;position:relative;transition:transform .25s var(--ease);text-decoration:none}
+.zalo-btn:hover{transform:scale(1.08)}
+.zalo-btn svg{width:36px;height:36px;fill:currentColor}
+.zalo-badge{position:absolute;top:-1px;right:-1px;width:14px;height:14px;background:#e53e3e;border-radius:50%;border:2px solid var(--paper)}
+@media (max-width:860px){.zalo-widget{right:16px;bottom:76px}}
+
