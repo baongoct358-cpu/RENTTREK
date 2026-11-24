@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chatbot.css">
 <style>
 .cat-hero{position:relative;padding:150px var(--pad) 0;overflow:hidden}
 .crumb{display:flex;gap:10px;flex-wrap:wrap;color:var(--ink-3)}
@@ -98,7 +99,7 @@
 
 <section class="cta-band fade">
   <h3>Chưa thấy món<br>bạn cần?</h3>
-  <a class="cta" href="https://zalo.me/0798138804" target="_blank" rel="noopener" data-hover>Nhắn shop qua Zalo →</a>
+  <button type="button" class="cta" data-copy-contact data-hover>Sao chép số liên hệ: 0798 138 804 →</button>
 </section>
 
 <footer>
@@ -106,7 +107,7 @@
     <div><div class="logo" style="margin-bottom:14px">RENTTREK</div><p>Cho thuê đồ trekking — trang phục và phụ kiện cho mọi cung đường.</p></div>
     <div><h5>Đồ thuê</h5><a href="san-pham.html?dm=trang-phuc">Trang phục</a><a href="san-pham.html?dm=phu-kien">Phụ kiện</a><a href="san-pham.html">Tất cả sản phẩm</a><a href="index.html#bang-gia">Bảng giá</a></div>
     <div><h5>Thuê online</h5><a href="index.html#thue-online">Quy trình</a><a href="index.html#thue-online">Lưu ý</a></div>
-    <div><h5>Liên hệ</h5><a href="tel:0798138804">0798 138 804</a><a href="https://www.instagram.com/renttrek.store" target="_blank" rel="noopener">Instagram</a><a href="https://zalo.me/0798138804" target="_blank" rel="noopener">Zalo</a></div>
+    <div><h5>Liên hệ</h5><a href="tel:0798138804">0798 138 804</a><a href="https://www.instagram.com/renttrek.store" target="_blank" rel="noopener">Instagram</a><a href="javascript:void(0)" data-copy-contact>Sao chép số Zalo</a></div>
   </div>
   <div class="foot-bot mono"><span>© 2026 RentTrek</span><span>Thuê đồ — lên núi — trả đồ</span></div>
   <div class="foot-giant" aria-hidden="true">RENTTREK</div>
@@ -145,7 +146,7 @@
       <div class="total"><span>Tạm tính</span><b id="bag-total">0đ</b></div>
       <p class="fine">Chưa gồm phí ship 2 chiều và tiền cọc (CCCD hoặc tiền mặt).</p>
       <button class="cta" id="bag-send">Copy đơn & nhắn Instagram</button>
-      <a class="cta ghost" id="bag-zalo" href="https://zalo.me/0798138804" target="_blank" rel="noopener" style="justify-content:center">Copy đơn & nhắn Zalo</a>
+      <a class="cta ghost" id="bag-zalo" href="javascript:void(0)" style="justify-content:center">Copy đơn & sao chép số liên hệ</a>
     </footer>
   </aside>
 </div>
@@ -244,5 +245,6 @@ addEventListener('popstate', () => render(true));
 const start = list => { ALL = list; render(false); };
 window.RT_PRODUCTS ? start(window.RT_PRODUCTS) : addEventListener('rt:products', e => start(e.detail), { once: true });
 </script>
+<script src="chatbot.js"></script>
 </body>
 </html>

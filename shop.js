@@ -129,8 +129,13 @@ function openModal(p) {
   updEst();
   modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+  document.body.classList.add('has-modal-open');
 }
-function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
+function closeModal() {
+  modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  document.body.classList.remove('has-modal-open');
+}
 function updEst() {
   document.getElementById('m-days').textContent = days;
   document.getElementById('m-est').textContent = priceFull(cur, days * EXTRA);
@@ -156,8 +161,8 @@ function renderBag() {
   const total = bag.reduce((s, b) => { const p = findP(b.id); return p ? s + p.price + b.days * EXTRA : s; }, 0);
   document.getElementById('bag-total').textContent = fmt(total);
 }
-const openBag = () => { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); };
-const closeBag = () => { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); };
+const openBag = () => { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); document.body.classList.add('has-bag-open'); };
+const closeBag = () => { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); document.body.classList.remove('has-bag-open'); };
 document.querySelectorAll('[data-open-bag]').forEach(b => b.addEventListener('click', openBag));
 drawer.querySelectorAll('[data-close-bag]').forEach(b => b.addEventListener('click', closeBag));
 document.getElementById('m-add').addEventListener('click', () => {
@@ -178,8 +183,78 @@ async function copyOrder() {
   try { await navigator.clipboard.writeText(t); toast('Đã copy đơn — dán vào tin nhắn cho shop nhé'); } catch (e) { toast('Không copy được, bạn chụp màn hình gửi shop nhé'); }
   return true;
 }
-document.getElementById('bag-send').addEventListener('click', async () => { if (await copyOrder()) window.open('https://ig.me/m/renttrek.store', '_blank', 'noopener'); });
-document.getElementById('bag-zalo').addEventListener('click', async e => { if (!bag.length) { e.preventDefault(); toast('Túi thuê đang trống'); return; } copyOrder(); });
+// ---------- Thông tin liên hệ tập trung ----------
+window.RTContact = {
+  get info() {
+    return (window.RENTTREK_CONFIG && window.RENTTREK_CONFIG.CONTACT) || {
+      PHONE: '0798138804',
+      PHONE_DISPLAY: '0798 138 804',
+      ZALO_URL: null,
+      INSTAGRAM_URL: 'https://www.instagram.com/renttrek.store',
+      INSTAGRAM_MSG_URL: 'https://ig.me/m/renttrek.store'
+    };
+  },
+  async copyPhone() {
+    const c = this.info;
+    const phone = c.PHONE || '0798138804';
+    const disp = c.PHONE_DISPLAY || '0798 138 804';
+    try {
+      await navigator.clipboard.writeText(phone);
+      toast(`Đã sao chép số ${disp} — Bạn có thể mở Zalo dán tìm kiếm hoặc gọi trực tiếp nhé!`);
+    } catch (e) {
+      toast(`Số liên hệ RentTrek: ${disp}`);
+    }
+  },
+  openZaloOrCopy() {
+    const c = this.info;
+    if (c.ZALO_URL) {
+      window.open(c.ZALO_URL, '_blank', 'noopener');
+    } else {
+      this.copyPhone();
+    }
+  }
+};
+
+const bagSend = document.getElementById('bag-send');
+if (bagSend) {
+  bagSend.addEventListener('click', async () => {
+    const c = window.RTContact ? window.RTContact.info : {};
+    const igUrl = c.INSTAGRAM_MSG_URL || 'https://ig.me/m/renttrek.store';
+    if (await copyOrder()) window.open(igUrl, '_blank', 'noopener');
+  });
+}
+
+const bagZalo = document.getElementById('bag-zalo');
+if (bagZalo) {
+  const c = window.RTContact ? window.RTContact.info : {};
+  if (!c.ZALO_URL) {
+    bagZalo.textContent = 'Copy đơn & sao chép số liên hệ';
+  }
+  bagZalo.addEventListener('click', async e => {
+    e.preventDefault();
+    if (!bag.length) { toast('Túi thuê đang trống'); return; }
+    if (await copyOrder()) {
+      if (c.ZALO_URL) {
+        window.open(c.ZALO_URL, '_blank', 'noopener');
+      } else {
+        const phone = c.PHONE_DISPLAY || '0798 138 804';
+        try {
+          await navigator.clipboard.writeText(c.PHONE || '0798138804');
+          toast(`Đã copy đơn & sao chép số ${phone} — Mở Zalo dán tìm kiếm nhé!`);
+        } catch (err) {
+          toast(`Đã copy đơn! Hotline / Zalo: ${phone}`);
+        }
+      }
+    }
+  });
+}
+
+document.querySelectorAll('[data-copy-contact]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    if (window.RTContact) window.RTContact.openZaloOrCopy();
+  });
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeBag(); } });
 renderBag();
 RTStore.list()
