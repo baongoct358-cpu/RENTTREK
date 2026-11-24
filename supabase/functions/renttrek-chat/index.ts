@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
     // 4. Lấy danh mục sản phẩm thực tế từ bảng products trên Supabase
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_ANON_KEY') || '';
-    
+
     let productsList: any[] = [];
     try {
       if (supabaseUrl && supabaseKey) {
@@ -122,7 +122,7 @@ QUY TẮC BẮT BUỘC KHI TRẢ LỜI:
     }));
 
     // 7. Gọi Gemini 2.0 Flash qua REST API
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiApiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${geminiApiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
