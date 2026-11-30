@@ -13,13 +13,14 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // 2. Kiểm tra API Key của Gemini từ Supabase Secrets
-    const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
-    if (!geminiApiKey) {
+    // 2. Cấu hình kết nối n8n, lưu tại Supabase Edge Function Secrets.
+    // Không đặt khóa webhook trong JavaScript ở trình duyệt.
+    const n8nWebhookUrl = Deno.env.get('N8N_WEBHOOK_URL');
+    const n8nWebhookKey = Deno.env.get('N8N_WEBHOOK_KEY');
+    if (!n8nWebhookUrl || !n8nWebhookKey) {
+      console.error('Thiếu N8N_WEBHOOK_URL hoặc N8N_WEBHOOK_KEY');
       return new Response(
-        JSON.stringify({
-          error: 'Chưa cấu hình GEMINI_API_KEY trong Supabase Secrets. Vui lòng vào Supabase Dashboard -> Edge Functions -> Secrets để thêm khóa này.',
-        }),
+        JSON.stringify({ error: 'Chatbot chưa được cấu hình kết nối AI.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -115,44 +116,69 @@ QUY TẮC BẮT BUỘC KHI TRẢ LỜI:
    - Am hiểu thực tế về địa hình, thời tiết các cung trekking tại Việt Nam (Lảo Thẩn gió to lạnh, Fansipan thời tiết thay đổi nhanh, Tà Xùa săn mây ẩm ướt, Bidoup dốc cao mưa rừng...).
    - Câu trả lời súc tích, định dạng gạch đầu dòng rõ ràng, dùng Markdown.`;
 
-    // 6. Chuyển đổi lịch sử chat sang định dạng của Gemini API
-    const geminiContents = messages.map((m: any) => ({
-      role: m.role === 'user' ? 'user' : 'model',
-      parts: [{ text: String(m.content || '') }]
-    }));
-
-    // 7. Gọi Gemini 2.0 Flash qua REST API
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${geminiApiKey}`;
-
-    const geminiRes = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemPrompt }]
-        },
-        contents: geminiContents,
-        generationConfig: {
-          temperature: 0.6,
-          maxOutputTokens: 1000,
-        }
-      })
-    });
-
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      console.error('Gemini API Error:', errText);
+    // 6. Lấy tin nhắn mới nhất của khách; n8n Simple Memory giữ các lượt trước theo sessionId.
+    const latestUserMessage = [...messages].reverse().find(
+      (m: any) => m?.role === 'user' && typeof m.content === 'string' && m.content.trim()
+    );
+    if (!latestUserMessage) {
       return new Response(
-        JSON.stringify({ error: `Lỗi kết nối Gemini API (${geminiRes.status})` }),
+        JSON.stringify({ error: 'Không tìm thấy câu hỏi hợp lệ của khách.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Frontend cần gửi sessionId ổn định. Khi chưa nâng cấp frontend,
+    // tạo phiên tạm cho từng yêu cầu để tránh trộn lịch sử giữa các khách.
+    const sessionId = typeof body.sessionId === 'string' &&
+      /^[a-zA-Z0-9_-]{1,128}$/.test(body.sessionId)
+      ? body.sessionId
+      : crypto.randomUUID();
+
+    // 7. Chuyển câu hỏi, sessionId và catalog/chính sách sang n8n.
+    // AI Agent trên n8n cần cấu hình System Message = {{ $json.body.systemPrompt }}
+    // và User Prompt = {{ $json.body.chatInput }}.
+    let n8nRes: Response;
+    try {
+      n8nRes = await fetch(n8nWebhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-RentTrek-Key': n8nWebhookKey,
+        },
+        body: JSON.stringify({
+          chatInput: latestUserMessage.content.trim(),
+          sessionId,
+          systemPrompt,
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch (e) {
+      console.error('Không thể kết nối n8n:', e);
+      return new Response(
+        JSON.stringify({ error: 'AI tạm thời không phản hồi, vui lòng thử lại.' }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const geminiData = await geminiRes.json();
-    const replyText =
-      geminiData.candidates?.[0]?.content?.parts?.[0]?.text ||
-      'Xin lỗi bạn, mình chưa thể xử lý câu trả lời lúc này. Bạn vui lòng thử lại nhé!';
+    if (!n8nRes.ok) {
+      console.error('n8n Webhook trả lỗi HTTP', n8nRes.status);
+      return new Response(
+        JSON.stringify({ error: 'Hệ thống tư vấn AI đang tạm thời gián đoạn.' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
+    const n8nData = await n8nRes.json().catch(() => null);
+    const replyText = n8nData?.reply;
+    if (typeof replyText !== 'string' || !replyText.trim()) {
+      console.error('n8n không trả về trường reply hợp lệ');
+      return new Response(
+        JSON.stringify({ error: 'AI chưa trả về câu trả lời hợp lệ.' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Giữ cấu trúc JSON cũ để chatbot.js không phải đổi cách đọc phản hồi.
     return new Response(
       JSON.stringify({ reply: replyText }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
