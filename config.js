@@ -6,6 +6,10 @@ window.RENTTREK_CONFIG = {
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZoYWNvbGZsbm9hdmdyaXl3c212Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzODQ4NzAsImV4cCI6MjEwNzk2MDg3MH0.3em7kwsAw3AYmXaStOxZX4Km-oRA7SPxInYN4GIOUdY', // khóa "anon public" (được phép để công khai)
   BUCKET: 'products',    // tên kho ảnh trong Supabase Storage
 
+  // Edge Function Chatbot AI (project RENTTREK trên Supabase kết nối n8n)
+  CHATBOT_FUNCTION_URL: 'https://qckwvxmyyhekfutyttcp.supabase.co/functions/v1/renttrek-chat',
+  CHATBOT_PUBLIC_KEY: 'sb_publishable__D5idrSOkqfk2vpl6y6TiA_qCf3KCiJ',
+
   // =========================================================================
   // THÔNG TIN LIÊN HỆ TẬP TRUNG CỦA RENTTREK
   // Toàn bộ website (Header, Footer, Túi thuê, Chatbot) đều dùng chung cấu hình này.

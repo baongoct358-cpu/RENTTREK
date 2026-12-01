@@ -38,22 +38,30 @@ Deno.serve(async (req: Request) => {
     // 4. Lấy danh mục sản phẩm thực tế từ bảng products trên Supabase
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_ANON_KEY') || '';
+    const fallbackCatalogUrl = 'https://vhacolflnoavgriywsmv.supabase.co';
+    const fallbackCatalogKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZoYWNvbGZsbm9hdmdyaXl3c212Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzODQ4NzAsImV4cCI6MjEwNzk2MDg3MH0.3em7kwsAw3AYmXaStOxZX4Km-oRA7SPxInYN4GIOUdY';
+
+    async function fetchCatalog(baseUrl: string, apiKey: string): Promise<any[]> {
+      if (!baseUrl || !apiKey) return [];
+      const prodRes = await fetch(
+        `${baseUrl}/rest/v1/products?visible=eq.true&select=id,name,cat,type,sub,price,price_max,sizes,spec,description&order=sort.asc`,
+        {
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+          },
+        }
+      );
+      if (!prodRes.ok) return [];
+      const data = await prodRes.json();
+      return Array.isArray(data) ? data : [];
+    }
 
     let productsList: any[] = [];
     try {
-      if (supabaseUrl && supabaseKey) {
-        const prodRes = await fetch(
-          `${supabaseUrl}/rest/v1/products?visible=eq.true&select=id,name,cat,type,sub,price,price_max,sizes,spec,description&order=sort.asc`,
-          {
-            headers: {
-              'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
-            },
-          }
-        );
-        if (prodRes.ok) {
-          productsList = await prodRes.json();
-        }
+      productsList = await fetchCatalog(supabaseUrl, supabaseKey);
+      if (productsList.length === 0 && supabaseUrl !== fallbackCatalogUrl) {
+        productsList = await fetchCatalog(fallbackCatalogUrl, fallbackCatalogKey);
       }
     } catch (e) {
       console.warn('Không tải được danh mục sản phẩm từ DB:', e);
