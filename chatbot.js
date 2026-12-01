@@ -668,7 +668,7 @@ Bạn cần tìm thông tin gì cho chuyến đi? Bạn có thể chọn câu h�
     if (EDGE_FUNC_URL) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 25000); // Cho n8n thời gian xử lý tối đa 25s
+        const timeoutId = setTimeout(() => controller.abort(), 95000); // Cho n8n AI Agent + sub-workflows thời gian xử lý tối đa 95s
 
         const res = await fetch(EDGE_FUNC_URL, {
           method: 'POST',

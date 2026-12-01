@@ -158,7 +158,7 @@ QUY TẮC BẮT BUỘC KHI TRẢ LỜI:
           sessionId,
           systemPrompt,
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(90000),
       });
     } catch (e) {
       console.error('Không thể kết nối n8n:', e);
