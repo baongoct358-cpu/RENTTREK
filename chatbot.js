@@ -18,8 +18,9 @@
   let messages = [];
 
   const cfg = window.RENTTREK_CONFIG || {};
-  const EDGE_FUNC_URL = cfg.CHATBOT_FUNCTION_URL || '';
-const CHATBOT_PUBLIC_KEY = cfg.CHATBOT_PUBLIC_KEY || '';
+ const SUPABASE_URL = cfg.SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = cfg.SUPABASE_ANON_KEY || '';
+const EDGE_FUNC_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/renttrek-chat` : '';
 
   // Khôi phục lịch sử chat từ sessionStorage
   try {
@@ -654,11 +655,6 @@ Bạn cần tìm thông tin gì cho chuyến đi? Bạn có thể chọn câu h�
         const res = await fetch(EDGE_FUNC_URL, {
           method: 'POST',
          headers: {
-  'Content-Type': 'application/json',
-  'apikey': CHATBOT_PUBLIC_KEY,
-  ...(CHATBOT_PUBLIC_KEY.startsWith('eyJ')
-    ? { 'Authorization': `Bearer ${CHATBOT_PUBLIC_KEY}` }
-    : {})
 },
             'Content-Type': 'application/json',
             'apikey': SUPABASE_ANON_KEY,
