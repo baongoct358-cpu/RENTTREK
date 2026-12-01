@@ -1,6 +1,6 @@
 # RentTrek — Hướng Dẫn Tích Hợp & Vận Hành Chatbot AI (TrekBot)
 
-Tài liệu hướng dẫn cấu hình và vận hành Trợ lý AI **TrekBot** tư vấn khách hàng cho website RentTrek thông qua **Supabase Edge Function** và **Gemini AI**.
+Tài liệu hướng dẫn cấu hình và vận hành Trợ lý AI **TrekBot** tư vấn khách hàng cho website RentTrek thông qua **Supabase Edge Function** và **n8n AI Agent**.
 
 ---
 
@@ -12,36 +12,38 @@ Tài liệu hướng dẫn cấu hình và vận hành Trợ lý AI **TrekBot** 
        ▼ (Giao diện Chatbot thuần JS/CSS)
    chatbot.js & chatbot.css (Chạy trên index.html & san-pham.html)
        │
-       ▼ (Gửi tin nhắn qua HTTPS POST - Kèm Supabase Anon Key)
+       ▼ (Gửi messages + sessionId qua HTTPS POST - Kèm Supabase Anon Key)
 [ Supabase Edge Function: renttrek-chat ]
        │
-       ├─► Đọc bảng `products` trên Supabase Database (Lấy giá, size, tồn kho thực tế)
+       ├─► Đọc bảng `products` trên Supabase Database (Lấy giá, size, mô tả thực tế)
        │
-       └─► Đọc biến môi trường bí mật `GEMINI_API_KEY` (Lưu trên Supabase Secrets)
+       └─► Đọc Secrets `N8N_WEBHOOK_URL` & `N8N_WEBHOOK_KEY` (Lưu trên Supabase Secrets)
                │
-               ▼ (Gọi REST API bảo mật 100%, không lộ ra client)
-         [ Google Gemini 2.0 Flash AI ]
+               ▼ (POST JSON { chatInput, sessionId, systemPrompt } kèm header X-RentTrek-Key)
+         [ n8n Production Webhook → AI Agent ]
 ```
 
 ---
 
 ## 2. Các bước cấu hình trên Supabase (Thực hiện 1 lần)
 
-### Bước 2.1: Lấy Gemini API Key miễn phí
-1. Truy cập [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Đăng nhập tài khoản Google → Bấm **Create API Key** (Tạo khóa API).
-3. Sao chép chuỗi khóa (bắt đầu bằng `AIzaSy...`).
+### Bước 2.1: Chuẩn bị n8n Workflow (Webhook + Header Auth)
+1. Trong n8n, cấu hình **Webhook** nhận `POST` với Header Auth là `X-RentTrek-Key` và giá trị bí mật riêng của bạn.
+2. Trong node **AI Agent**:
+   - **System Message**: `{{ $json.body.systemPrompt }}`
+   - **Prompt / User Message**: `{{ $json.body.chatInput }}`
+   - **Simple Memory Session Key**: `{{ $json.body.sessionId }}`
+3. Trả về JSON dạng `{ "reply": "..." }` từ node **Respond to Webhook**.
 
 ---
 
 ### Bước 2.2: Cấu hình Secret trên Supabase Dashboard
 1. Truy cập [Supabase Dashboard](https://supabase.com/dashboard) và chọn project **RentTrek** (Mã project: `vhacolflnoavgriywsmv`).
-2. Vào menu bên trái: **Edge Functions** (hoặc biểu tượng `</>`).
-3. Nhấp vào tab **Secrets** (hoặc **Project Settings → Edge Functions → Secrets**).
-4. Bấm **Add new secret**:
-   - **Name**: `GEMINI_API_KEY`
-   - **Value**: Dán khóa API vừa lấy ở Bước 2.1.
-5. Bấm **Save**.
+2. Vào menu bên trái: **Edge Functions** → **Secrets** (hoặc **Project Settings → Edge Functions → Secrets**).
+3. Thêm 2 secrets sau:
+   - **Name**: `N8N_WEBHOOK_URL` → **Value**: URL Production Webhook của n8n (ví dụ: `https://renttrek.app.n8n.cloud/webhook/renttrek-chat`)
+   - **Name**: `N8N_WEBHOOK_KEY` → **Value**: Khóa bí mật Header Auth `X-RentTrek-Key` đã cấu hình trên n8n.
+4. Bấm **Save**.
 
 ---
 
@@ -50,7 +52,7 @@ Tài liệu hướng dẫn cấu hình và vận hành Trợ lý AI **TrekBot** 
 #### Cách A: Dùng giao diện Supabase Dashboard (Khuyên dùng - Nhanh nhất)
 1. Trong mục **Edge Functions**, bấm **Create a new function** (hoặc **Deploy via Dashboard**).
 2. Đặt tên function: `renttrek-chat`.
-3. Mở file [supabase/functions/renttrek-chat/index.ts](file:///c:/Users/Admin/RENTTREK/supabase/functions/renttrek-chat/index.ts) trong mã nguồn, sao chép toàn bộ nội dung và dán vào trình soạn thảo trên Supabase.
+3. Mở file `supabase/functions/renttrek-chat/index.ts` trong mã nguồn, sao chép toàn bộ nội dung và dán vào trình soạn thảo trên Supabase.
 4. Bấm **Deploy / Save**.
 
 #### Cách B: Dùng Supabase CLI (Dành cho lập trình viên có sẵn Deno)

@@ -13,6 +13,21 @@
 (() => {
   // 1. Cấu hình & Biến trạng thái
   const SESSION_KEY = 'renttrek_chat_history_v2';
+  // Mã phiên riêng của mỗi tab/khách: giữ nguyên sau khi refresh, đổi khi bắt đầu chat mới.
+  const CHAT_SESSION_ID_KEY = 'renttrek_chat_session_id_v1';
+  function newChatSessionId() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `rt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+  let chatSessionId;
+  try {
+    chatSessionId = sessionStorage.getItem(CHAT_SESSION_ID_KEY) || newChatSessionId();
+    sessionStorage.setItem(CHAT_SESSION_ID_KEY, chatSessionId);
+  } catch (_e) {
+    chatSessionId = newChatSessionId();
+  }
   let chatOpen = false;
   let isSending = false;
   let messages = [];
@@ -496,6 +511,8 @@ Bạn cần tìm thông tin gì cho chuyến đi? Bạn có thể chọn câu h�
     if (confirm('Bạn có muốn bắt đầu cuộc trò chuyện mới không?')) {
       messages = [];
       sessionStorage.removeItem(SESSION_KEY);
+      chatSessionId = newChatSessionId();
+      try { sessionStorage.setItem(CHAT_SESSION_ID_KEY, chatSessionId); } catch (_e) {}
       showWelcomeMessage();
     }
   }
@@ -650,7 +667,7 @@ Bạn cần tìm thông tin gì cho chuyến đi? Bạn có thể chọn câu h�
     if (EDGE_FUNC_URL) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 9000); // Hạn chờ 9s
+        const timeoutId = setTimeout(() => controller.abort(), 25000); // Cho n8n thời gian xử lý tối đa 25s
 
         const res = await fetch(EDGE_FUNC_URL, {
           method: 'POST',
@@ -659,7 +676,7 @@ Bạn cần tìm thông tin gì cho chuyến đi? Bạn có thể chọn câu h�
             'apikey': SUPABASE_ANON_KEY,
             'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
           },
-          body: JSON.stringify({ messages: apiMessages }),
+          body: JSON.stringify({ messages: apiMessages, sessionId: chatSessionId }),
           signal: controller.signal
         });
         clearTimeout(timeoutId);
