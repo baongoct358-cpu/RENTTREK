@@ -154,7 +154,7 @@
 <button class="fab" data-open-bag>Túi thuê <b data-count>0</b></button>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js"></script>
+<script src="config.js?v=n8n2"></script>
 <script src="store.js?v=match3"></script>
 <script src="shop.js?v=match3"></script>
 <script>
@@ -245,6 +245,6 @@ addEventListener('popstate', () => render(true));
 const start = list => { ALL = list; render(false); };
 window.RT_PRODUCTS ? start(window.RT_PRODUCTS) : addEventListener('rt:products', e => start(e.detail), { once: true });
 </script>
-<script src="chatbot.js"></script>
+<script src="chatbot.js?v=n8n2"></script>
 </body>
 </html>

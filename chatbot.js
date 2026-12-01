@@ -689,10 +689,14 @@ Bạn cần tìm thông tin gì cho chuyến đi? Bạn có thể chọn câu h�
           if (data && data.reply) {
             aiSuccess = true;
             aiReply = data.reply;
+          } else {
+            console.warn('[TrekBot] Phản hồi không có trường reply:', data);
           }
+        } else {
+          console.warn('[TrekBot] Edge Function trả lỗi HTTP:', res.status, EDGE_FUNC_URL);
         }
       } catch (e) {
-        // Lỗi mạng hoặc CORS hoặc 404
+        console.warn('[TrekBot] Không gọi được AI:', e?.name || e, EDGE_FUNC_URL);
         aiSuccess = false;
       }
     }
