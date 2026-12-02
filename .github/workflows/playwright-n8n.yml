@@ -1,0 +1,128 @@
+name: Playwright E2E & Report to n8n
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'san-pham.html'
+      - 'admin.html'
+      - 'config.js'
+      - 'store.js'
+      - 'shop.js'
+      - 'chatbot.js'
+      - 'chatbot.css'
+      - 'style.css'
+      - 'tests/**'
+      - 'playwright.config.js'
+  workflow_dispatch:
+    inputs:
+      test_url:
+        description: 'URL website cần kiểm tra (để trống = chạy server local trong CI; hoặc nhập https://renttrek.store)'
+        required: false
+        default: 'https://renttrek.store'
+      test_ai:
+        description: 'Chạy cả test gọi AI thật qua Supabase + n8n? (1 = có, 0 = chỉ test UI/FAQ nhanh)'
+        required: false
+        default: '0'
+
+jobs:
+  playwright-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        id: pw
+        continue-on-error: true
+        env:
+          TEST_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.test_url || '' }}
+          TEST_AI: ${{ github.event_name == 'workflow_dispatch' && inputs.test_ai || '0' }}
+        run: npx playwright test
+
+      - name: Upload Playwright HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Send test summary to n8n Webhook
+        if: always() && env.N8N_WEBHOOK_URL != ''
+        env:
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_PLAYWRIGHT_WEBHOOK_URL }}
+          N8N_WEBHOOK_KEY: ${{ secrets.N8N_WEBHOOK_KEY }}
+          PW_OUTCOME: ${{ steps.pw.outcome }}
+          TARGET_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.test_url || 'http://127.0.0.1:3000' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            let passed = 0, failed = 0, skipped = 0, failures = [];
+            try {
+              const report = JSON.parse(fs.readFileSync("test-results/results.json", "utf8"));
+              const walk = suite => {
+                for (const spec of suite.specs || []) {
+                  for (const t of spec.tests || []) {
+                    const last = t.results && t.results[t.results.length - 1];
+                    const st = last ? last.status : "unknown";
+                    if (st === "passed") passed++;
+                    else if (st === "skipped") skipped++;
+                    else {
+                      failed++;
+                      failures.push({ title: spec.title, status: st, error: last?.error?.message || "" });
+                    }
+                  }
+                }
+                for (const child of suite.suites || []) walk(child);
+              };
+              for (const s of report.suites || []) walk(s);
+            } catch (e) {
+              failures.push({ title: "report-parse", status: "error", error: e.message });
+            }
+
+            const status = (process.env.PW_OUTCOME === "success" && failed === 0) ? "passed" : "failed";
+            const payload = {
+              project: "RentTrek",
+              status,
+              targetUrl: process.env.TARGET_URL,
+              passed,
+              failed,
+              skipped,
+              failures,
+              commit: process.env.GITHUB_SHA,
+              branch: process.env.GITHUB_REF_NAME,
+              runUrl: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+              timestamp: new Date().toISOString()
+            };
+
+            const headers = { "Content-Type": "application/json" };
+            if (process.env.N8N_WEBHOOK_KEY) headers["X-RentTrek-Key"] = process.env.N8N_WEBHOOK_KEY;
+
+            fetch(process.env.N8N_WEBHOOK_URL, {
+              method: "POST",
+              headers,
+              body: JSON.stringify(payload)
+            }).then(async r => {
+              console.log("n8n webhook status:", r.status);
+              if (!r.ok) console.log(await r.text());
+            }).catch(err => {
+              console.warn("Failed to notify n8n:", err.message);
+            });
+          '
+
+      - name: Fail job if Playwright failed
+        if: steps.pw.outcome != 'success'
+        run: exit 1

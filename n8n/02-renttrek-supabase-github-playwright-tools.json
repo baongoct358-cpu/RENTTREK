@@ -1,0 +1,220 @@
+{
+  "name": "04 - RentTrek AI Tools (Supabase + GitHub + Playwright)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Bộ 3 Tool cho AI Agent (Supabase + GitHub + Playwright)\n1. Gắn credential OpenAI/LLM vào node **OpenAI Chat Model**.\n2. **Supabase Real Products**: đã điền sẵn URL & anon key công khai của RentTrek để đọc bảng `products` thật ngay.\n3. **GitHub Repo Commits**: đọc commit mới nhất của `baongoct358-cpu/RENTTREK`.\n4. **Playwright Website Check**: gắn Header Auth GitHub Token (`Authorization: Bearer ghp_...`) để AI Agent tự kích hoạt kiểm tra `https://renttrek.store`.",
+        "height": 220,
+        "width": 520,
+        "color": 6
+      },
+      "id": "note-tools-1",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -80]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "renttrek-ops-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wh-ops-agent",
+      "name": "Webhook Ops Agent",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 220],
+      "webhookId": "renttrek-ops-agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput || $json.query || 'Kiểm tra danh sách sản phẩm RentTrek và commit mới nhất trên GitHub.' }}",
+        "options": {
+          "systemMessage": "Bạn là trợ lý vận hành kỹ thuật của RentTrek. Bạn có 3 công cụ:\n1) supabase_products: đọc danh mục sản phẩm thật từ Supabase.\n2) github_commits: xem các thay đổi code gần nhất trên GitHub.\n3) playwright_check: kích hoạt kiểm tra tự động website https://renttrek.store qua GitHub Actions.\nHãy chỉ báo cáo đúng dữ liệu thật lấy được từ tool, không tự bịa."
+        }
+      },
+      "id": "ai-agent-ops",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [460, 220]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "llm-ops",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [280, 460]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Đọc danh sách sản phẩm thật đang hiển thị trên Supabase RentTrek (tên, loại, giá thuê, size, mô tả). Dùng khi cần kiểm tra giá hoặc sản phẩm thực tế.",
+        "method": "GET",
+        "url": "https://vhacolflnoavgriywsmv.supabase.co/rest/v1/products?visible=eq.true&select=id,name,cat,type,price,price_max,sizes,description&order=sort.asc",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "apikey",
+              "valueProvider": "fieldValue",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZoYWNvbGZsbm9hdmdyaXl3c212Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzODQ4NzAsImV4cCI6MjEwNzk2MDg3MH0.3em7kwsAw3AYmXaStOxZX4Km-oRA7SPxInYN4GIOUdY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "tool-supabase-products",
+      "name": "supabase_products",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [460, 460]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Xem 5 commit mới nhất trên GitHub repository baongoct358-cpu/RENTTREK để kiểm tra trạng thái code mới nhất đã push lên nhánh main.",
+        "method": "GET",
+        "url": "https://api.github.com/repos/baongoct358-cpu/RENTTREK/commits?per_page=5",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "Accept",
+              "valueProvider": "fieldValue",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "tool-github-commits",
+      "name": "github_commits",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [640, 460]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Kích hoạt bộ kiểm thử Playwright E2E chạy qua GitHub Actions để kiểm tra website https://renttrek.store (hiển thị trang chủ, túi thuê, chatbot AI). Cần gắn Header Auth GitHub Token vào tool này.",
+        "method": "POST",
+        "url": "https://api.github.com/repos/baongoct358-cpu/RENTTREK/actions/workflows/playwright-n8n.yml/dispatches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "Accept",
+              "valueProvider": "fieldValue",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"ref\":\"main\",\"inputs\":{\"test_url\":\"https://renttrek.store\",\"test_ai\":\"1\"}}",
+        "options": {}
+      },
+      "id": "tool-playwright-check",
+      "name": "playwright_check",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [820, 460]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reply\": $json.output } }}",
+        "options": {}
+      },
+      "id": "resp-ops-agent",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [760, 220]
+    }
+  ],
+  "connections": {
+    "Webhook Ops Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "supabase_products": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "github_commits": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "playwright_check": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

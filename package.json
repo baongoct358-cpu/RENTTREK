@@ -1,0 +1,15 @@
+{
+  "name": "renttrek",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RentTrek — Website cho thuê đồ trekking và bộ kiểm thử tự động Playwright + n8n",
+  "scripts": {
+    "start": "node server.js",
+    "test:e2e": "playwright test",
+    "test:e2e:live": "TEST_URL=https://renttrek.store playwright test",
+    "test:e2e:ai": "TEST_AI=1 playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}
