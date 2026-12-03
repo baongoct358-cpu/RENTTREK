@@ -1,0 +1,101 @@
+{
+  "name": "SK04 – Rental Policy & FAQ",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "policy_question"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1c991000-847e-4269-8827-37d00de548d2",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "xjlWV2pcf6ZzcmrP",
+          "mode": "list",
+          "cachedResultName": "renttrek_policies",
+          "cachedResultUrl": "/projects/83cAVvNVY5G19KJy/datatables/xjlWV2pcf6ZzcmrP"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "verified",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1903be7a-8c85-4997-9c65-776e68790bad",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst question = String(\n  $('When Executed by Another Workflow')\n    .first().json.policy_question || ''\n).trim();\n\n// Đọc những chính sách đã xác nhận\nconst policies = $input.all()\n  .map(item => item.json)\n  .filter(p =>\n    p.verified === true ||\n    String(p.verified).toLowerCase() === 'true'\n  );\n\n// Chuẩn hóa tiếng Việt\nfunction normalize(text) {\n  return String(text ?? '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst q = normalize(question);\n\n// Nhận diện chủ đề khách đang hỏi\nconst rules = [\n  {\n    topic: 'deposit_refund',\n    pattern: /hoan coc|hoan tien coc|tra lai coc|nhan lai coc/\n  },\n  {\n    topic: 'deposit_amount',\n    pattern: /coc.*bao nhieu|bao nhieu.*coc|muc coc/\n  },\n  {\n    topic: 'late_return',\n    pattern: /tra.*tre|tra.*muon|tre han|qua gio/\n  },\n  {\n    topic: 'return_deadline',\n    pattern: /gio tra|han tra|tra.*may gio|tra.*truoc/\n  },\n  {\n    topic: 'extra_day',\n    pattern: /them ngay|gia han|ngay thu 2|ngay thu hai|thue them/\n  },\n  {\n    topic: 'size_exchange',\n    pattern: /doi size|doi kich thuoc|doi co/\n  },\n  {\n    topic: 'cancellation',\n    pattern: /huy don|huy thue|huy dat/\n  },\n  {\n    topic: 'deposit',\n    pattern: /dat coc|tien coc|cccd|can cuoc|\\bcoc\\b/\n  },\n  {\n    topic: 'delivery',\n    pattern: /ship|giao hang|giao do|van chuyen/\n  },\n  {\n    topic: 'pickup',\n    pattern: /den shop|truc tiep|den xem|den lay/\n  },\n  {\n    topic: 'cleaning',\n    pattern: /giat|ve sinh|lam sach/\n  },\n  {\n    topic: 'damage',\n    pattern: /rach|hong|mat do|boi thuong|phu thu/\n  },\n  {\n    topic: 'availability',\n    pattern: /dat truoc|giu do|giu hang/\n  },\n  {\n    topic: 'booking',\n    pattern: /dat online|dat thue|thue online|cach dat/\n  },\n  {\n    topic: 'rental_duration',\n    pattern: /bang gia.*ngay|gia.*bao lau|gia.*may ngay|gia.*1 ngay|gia.*mot ngay/\n  }\n];\n\nconst detected = rules.find(rule =>\n  rule.pattern.test(q)\n);\n\nconst topic = detected ? detected.topic : null;\n\n// Chỉ tìm trong những dòng verified = true\nconst match = topic\n  ? policies.find(p => normalize(p.topic) === topic)\n  : null;\n\nconst found = Boolean(\n  match && String(match.answer ?? '').trim()\n);\n\nreturn [{\n  json: {\n    skill: 'SK04 - Rental Policy & FAQ',\n    policy_question: question,\n    detected_topic: topic,\n    found,\n    verified: found,\n    answer: found ? match.answer : null,\n    status: found\n      ? 'Đã tìm thấy chính sách được xác nhận'\n      : 'Chưa có chính sách được xác nhận phù hợp',\n    needs_human: !found,\n    instruction: found\n      ? 'Chỉ trả lời dựa trên nội dung answer. Không tự thêm quy định hoặc mức phí.'\n      : 'Thông báo rằng cần liên hệ RentTrek để xác nhận. Không tự suy đoán chính sách.'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b3fee241-96f8-47c1-aed8-8aefbaa6951e",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "abe819e1-dbd4-4dec-a899-0dbc844874ca",
+  "nodeGroups": [],
+  "id": "pKbDbQj5BiSOvarg",
+  "tags": []
+}

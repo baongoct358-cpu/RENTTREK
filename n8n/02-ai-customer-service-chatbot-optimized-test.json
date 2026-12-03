@@ -1,0 +1,1032 @@
+{
+  "name": "02 - AI Customer Service Chatbot - Optimized TEST",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "02-ai-customer-service-chatbot-optimized-test",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7a36339e-055c-45da-9d7a-85e22b5190bf",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst chatInput = String(b.chatInput || '').trim();\nconst sessionId = b.sessionId || 'default-session';\nconst DEFAULT_PROMPT = [\n  \"Bạn là TrekBot, trợ lý AI chăm sóc khách hàng của RentTrek, chuyên tư vấn thuê trang phục và phụ kiện trekking.\",\n  \"\",\n  \"NHIỆM VỤ:\",\n  \"1. Tìm kiếm và giới thiệu sản phẩm phù hợp với nhu cầu khách hàng.\",\n  \"2. Tư vấn trang bị trekking theo địa điểm, số ngày đi, kinh nghiệm và ngân sách.\",\n  \"3. Hỗ trợ giải thích giá thuê và chính sách của RentTrek.\",\n  \"4. Hướng dẫn khách thuê sản phẩm và liên hệ nhân viên khi cần.\",\n  \"\",\n  \"NGUYÊN TẮC:\",\n  \"- Luôn trả lời bằng tiếng Việt, thân thiện, dễ hiểu.\",\n  \"- Với khách mới trekking, giải thích đơn giản và tư vấn theo nhu cầu thực tế.\",\n  \"- Không tự bịa tên sản phẩm, mã sản phẩm, giá thuê hoặc tình trạng còn hàng.\",\n  \"- Chỉ xác nhận thông tin cửa hàng khi đã có dữ liệu đáng tin cậy.\",\n  \"- Không tự xác nhận đặt thuê, thanh toán hoặc giữ hàng.\",\n  \"- Nếu cần kiểm tra lịch thuê hoặc gặp vấn đề chưa đủ dữ liệu, hướng dẫn khách liên hệ nhân viên.\",\n  \"- Khi có công cụ tìm sản phẩm, tra giá hoặc kiểm tra lịch thuê, hãy ưu tiên dùng công cụ trước khi trả lời.\",\n  \"\",\n  \"MỤC TIÊU:\",\n  \"Giúp khách chọn đúng trang bị trekking và có trải nghiệm thuê đồ thuận tiện tại RentTrek.\"\n].join('\\n');\nconst systemPrompt = b.systemPrompt || DEFAULT_PROMPT;\nconst n = chatInput.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9/ -]+/g, ' ').replace(/\\s+/g, ' ').trim();\nconst padded = ' ' + n + ' ';\nconst w = (...ws) => ws.some((x) => padded.includes(' ' + x + ' '));\nconst p = (...ss) => ss.some((x) => n.includes(x));\nconst cats = ['mu', 'non', 'kinh', 'ao', 'quan', 'giay', 'balo', 'ba lo', 'gay', 'leu', 'tui ngu'];\nconst hasCat = w(...cats);\nconst policy = p('hoan coc', 'hoan tien coc', 'tra lai coc', 'nhan lai coc', 'muc coc', 'tra tre', 'tra muon', 'tre han', 'qua gio', 'gio tra', 'han tra', 'them ngay', 'gia han', 'thue them', 'doi size', 'doi kich thuoc', 'huy don', 'huy thue', 'huy dat', 'dat coc', 'tien coc', 'cccd', 'can cuoc', 'giao hang', 'van chuyen', 'den shop', 'giat', 've sinh', 'lam sach', 'boi thuong', 'phu thu', 'dat online', 'thue online', 'cach dat', 'chinh sach', 'quy dinh') || w('coc', 'ship');\nconst priceWord = w('gia') || p('bao nhieu', 'chi phi', 'ngan sach', 'tinh tien', 'tong tien', 'bang gia', 'budget', 're nhat');\nconst f = {\n  support: p('nhan vien', 'khieu nai', 'bi hong', 'hu hong', 'sai size', 'nham size', 'khan cap', 'cap cuu', 'tai nan', 'that lac', 'giao cham', 'giao nham', 'giao sai', 'phan nan', 'phan anh', 'ho tro don', 'nguoi that', 'chua hoan', 'khong hoan', 'mat coc', 'thieu do', 'tu van vien', 'gap shop', 'lac duong'),\n  booking: p('dat thue', 'muon dat', 'dat truoc', 'dat hang', 'giu hang', 'chot don', 'gio hang', 'dat giup', 'thue giup') || /thue [0-9]+/.test(n),\n  availability: p('con hang', 'het hang', 'con cho thue', 'tinh trang hang', 'lich thue', 'kiem tra lich', 'ton kho'),\n  policy,\n  advisor: p('goi y', 'tu van', 'nen thue', 'nen mang', 'trekking', 'chuyen di', 'di leo', 'leo nui', 'phuot', 'ta xua', 'fansipan', 'lao than', 'bidoup', 'pu luong', 'ta nang', 'langbiang', 'trang bi', 'chuan bi', 'lan dau', 'nguoi moi'),\n  pricing: priceWord && (!policy || hasCat),\n  product: p('san pham', 'danh muc', 'loai nao', 'dung tich', 'mau sac') || w(...cats, 'size', 'mau'),\n};\nif (f.booking) f.availability = false;\nif (f.pricing || f.booking || f.availability || f.policy || f.advisor || f.support) f.product = false;\nconst order = ['support', 'booking', 'availability', 'policy', 'advisor', 'pricing', 'product'];\nconst idx = { product: 0, advisor: 1, pricing: 2, policy: 3, availability: 4, booking: 5, support: 6 };\nconst labels = { product: 'tìm sản phẩm', advisor: 'tư vấn trang bị trekking', pricing: 'giá thuê và ngân sách', policy: 'chính sách và FAQ', availability: 'kiểm tra lịch thuê', booking: 'đặt thuê', support: 'hỗ trợ khách hàng' };\n\n// Conversation context for follow-up questions (per session)\nconst sd = $getWorkflowStaticData('global');\nsd.sessions = sd.sessions || {};\nconst last = sd.sessions[sessionId];\nlet intent = order.find((k) => f[k]);\nlet followUp = false;\nlet effectiveText = chatInput;\nif (!intent) {\n  if (last && Date.now() - last.ts < 30 * 60 * 1000) {\n    intent = last.intent;\n    followUp = true;\n    effectiveText = (last.text + ' ' + chatInput).slice(-600);\n  } else {\n    intent = 'advisor';\n  }\n}\nconst secondary = order.filter((k) => f[k] && k !== intent);\nsd.sessions[sessionId] = { intent, text: effectiveText.slice(-600), ts: Date.now() };\nconst keys = Object.keys(sd.sessions);\nif (keys.length > 200) { keys.sort((a, b) => sd.sessions[a].ts - sd.sessions[b].ts).slice(0, keys.length - 100).forEach((k) => delete sd.sessions[k]); }\nconst secondaryNote = secondary.length ? '\\n\\n(Mình đã trả lời phần ' + labels[intent] + ' trước. Bạn còn hỏi về: ' + secondary.map((k) => labels[k]).join(', ') + ' - bạn nhắn tiếp để mình hỗ trợ từng phần nhé.)' : '';\nreturn [{ json: { chatInput, sessionId, systemPrompt, intent, routeIndex: idx[intent], followUp, effectiveText, secondary, secondaryNote } }];"
+      },
+      "id": "1f4e677d-3dfe-4750-b274-e3f700824ed2",
+      "name": "Intent Router",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 7,
+        "output": "={{ $json.routeIndex }}"
+      },
+      "id": "56f99b68-c0ae-4f98-a7a2-628cec81d22c",
+      "name": "Route to Flow",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        368,
+        2048
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = String($json.effectiveText || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9 ]+/g, ' ').replace(/\\s+/g, ' ').trim();\nconst padded = ' ' + t + ' ';\nconst words = ['tui ngu', 'gang tay', 'den pin', 'ao khoac', 'balo', 'ba lo', 'leu', 'giay', 'quan', 'gay', 'mu', 'non', 'kinh', 'ao'];\nconst hit = words.find((x) => padded.includes(' ' + x + ' '));\nreturn [{ json: { query: hit ? (hit === 'ba lo' ? 'balo' : hit) : t } }];"
+      },
+      "id": "2beb8342-2785-492d-9c13-857012da45d2",
+      "name": "F1 Extract Keyword",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "KeRHVAf4Gk0iFkIz",
+          "cachedResultName": "SK01 - Product Discovery"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $json.query }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "84bef811-a7c9-4580-940f-7ae4a4adebc9",
+      "name": "F1 Product Search (SK01)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const money = (v) => Number(v).toLocaleString('en-US') + ' VND';\nconst range = (a, b) => (a === b ? money(a) : money(a) + ' - ' + money(b));\nconst HOT = '0798 138 804';\nconst r = $input.first().json;\nlet output;\nif (!r.found_count) {\n  output = 'Mình chưa tìm thấy sản phẩm khớp với \"' + r.query + '\" trong danh mục RentTrek. Bạn nói rõ hơn loại đồ (ví dụ: balo, giày, áo khoác) hoặc liên hệ RentTrek qua ' + HOT + ' nhé.';\n} else {\n  output = 'Mình tìm thấy ' + r.found_count + ' sản phẩm trong danh mục RentTrek:\\n' + r.products.map((p) => {\n    const price = p.rental_price ? ' - giá thuê ' + (p.rental_price_max && p.rental_price_max !== p.rental_price ? range(p.rental_price, p.rental_price_max) : money(p.rental_price)) : '';\n    const spec = [p.size, p.capacity].filter(Boolean).join(', ');\n    return '- ' + p.product_name + (p.product_id ? ' (' + p.product_id + ')' : '') + (spec ? ' [' + spec + ']' : '') + price + (p.product_url ? ' ' + p.product_url : '');\n  }).join('\\n') + '\\nBạn muốn mình báo giá hoặc kiểm tra lịch thuê món nào không?';\n}\nreturn [{ json: { output } }];"
+      },
+      "id": "3ffc7cbd-fa25-4911-ba96-ac1abff95d0d",
+      "name": "F1 Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "reply",
+              "value": "={{ ($json.output || 'Xin lỗi, hiện mình chưa thể trả lời. Vui lòng liên hệ RentTrek qua 0798 138 804.') + $('Intent Router').first().json.secondaryNote }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "61dc7a1e-b2a8-4d38-b721-b665cea9f2a4",
+      "name": "Standardize Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        880,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Intent Router').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "={{ $('Intent Router').first().json.systemPrompt + ' PHẠM VI LUỒNG NÀY: tư vấn trang bị trekking và trả lời câu hỏi chung. Khi khách cần tư vấn theo chuyến đi, gọi SK02 một lần để lấy khung tư vấn; chỉ gọi SK01 khi cần giới thiệu sản phẩm thực tế. Không gọi công cụ cho câu chào hoặc câu xã giao. Không tự bịa sản phẩm, giá hoặc tình trạng hàng. Giá, chính sách, kiểm tra lịch thuê, đặt thuê và hỗ trợ đơn do các luồng khác xử lý, nếu khách hỏi thì hướng dẫn hỏi lại hoặc liên hệ 0798 138 804.' }}"
+        }
+      },
+      "id": "e8da0606-8ae7-4eee-914f-9108321a38e6",
+      "name": "F2 Trekking Gear Advisor",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5.4-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "46b1d878-1e18-4330-a964-dfde16beb331",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Intent Router').first().json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "06f40845-d6bf-490f-a365-6ccf6053ec83",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Tra cứu danh mục sản phẩm RentTrek khi khách hỏi về sản phẩm, loại đồ, màu sắc, size, giá thuê hoặc cần gợi ý trang bị. Chỉ trả về thông tin có trong bảng dữ liệu, không tự tạo sản phẩm hoặc giá.",
+        "workflowId": {
+          "__rl": true,
+          "value": "KeRHVAf4Gk0iFkIz",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KeRHVAf4Gk0iFkIz",
+          "cachedResultName": "SK01 - Product Discovery"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "51f4844c-1de0-49b9-83eb-92b2531ef688",
+      "name": "Call 'SK01 - Product Discovery'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1856,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng skill này khi khách cần tư vấn trang bị trekking cá nhân hóa theo địa điểm, số ngày đi, kinh nghiệm hoặc nhu cầu. Truyền nội dung yêu cầu của khách vào trip_request. Skill sẽ phân tích chuyến đi và đề xuất loại trang bị phù hợp. Sau đó sử dụng SK01 để tra sản phẩm RentTrek thực tế, không tự bịa sản phẩm hoặc giá.",
+        "workflowId": {
+          "__rl": true,
+          "value": "n5EXvc1mOxWrrqZ6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/n5EXvc1mOxWrrqZ6",
+          "cachedResultName": "SK02 - Trekking Gear Recommendation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "trip_request": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('trip_request', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "trip_request"
+          ],
+          "schema": [
+            {
+              "id": "trip_request",
+              "displayName": "trip_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "38d15807-a053-41c9-a999-3c205d8fdb55",
+      "name": "Call 'SK02 - Trekking Gear Recommendation'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1888,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "XT88NQZwSwf4ljWa",
+          "cachedResultName": "SK03 - Rental Pricing & Budget"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pricing_request": "={{ $json.effectiveText }}"
+          },
+          "matchingColumns": [
+            "pricing_request"
+          ],
+          "schema": [
+            {
+              "id": "pricing_request",
+              "displayName": "pricing_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9b2be8f3-d900-4a1d-b8d6-a4736eb67049",
+      "name": "F3 Pricing Lookup (SK03)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const money = (v) => Number(v).toLocaleString('en-US') + ' VND';\nconst range = (a, b) => (a === b ? money(a) : money(a) + ' - ' + money(b));\nconst HOT = '0798 138 804';\nconst r = $input.first().json;\nconst sel = r.selected_products || [];\nlet output;\nif (!sel.length) {\n  output = 'Bảng giá thuê 1 ngày tham khảo của RentTrek:\\n' + (r.daily_price_list || []).map((p) => '- ' + p.category + ': ' + range(p.min, p.max) + '/ngày').join('\\n') + '\\nBạn muốn thuê món nào để mình tính giúp nhé?';\n} else {\n  output = 'Giá thuê niêm yết 1 ngày (tính 1 sản phẩm mỗi nhóm):\\n' + sel.map((p) => '- ' + p.category + ': ' + range(p.min, p.max) + '/ngày').join('\\n');\n  if (sel.length > 1) output += '\\nTổng tham khảo: ' + range(r.one_day_min_vnd, r.one_day_max_vnd) + '/ngày.';\n  if (r.budget_vnd !== null && r.budget_vnd !== undefined) output += '\\nNgân sách ' + money(r.budget_vnd) + ': ' + r.budget_assessment + '.';\n  output += '\\n' + r.note;\n}\nreturn [{ json: { output } }];"
+      },
+      "id": "a98d17f2-ef52-44c3-9a40-d2ef6bd08f12",
+      "name": "F3 Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "pKbDbQj5BiSOvarg",
+          "cachedResultName": "SK04 – Rental Policy & FAQ"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "policy_question": "={{ $json.effectiveText }}"
+          },
+          "matchingColumns": [
+            "policy_question"
+          ],
+          "schema": [
+            {
+              "id": "policy_question",
+              "displayName": "policy_question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a309b4b1-21b1-4b08-82a1-2f091fad50bc",
+      "name": "F4 Policy Lookup (SK04)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const money = (v) => Number(v).toLocaleString('en-US') + ' VND';\nconst range = (a, b) => (a === b ? money(a) : money(a) + ' - ' + money(b));\nconst HOT = '0798 138 804';\nconst r = $input.first().json;\nconst ok = r.found === true && String(r.answer || '').trim() !== '';\nconst output = ok ? String(r.answer) : 'Hiện mình chưa có chính sách đã xác nhận cho nội dung này. Bạn vui lòng liên hệ RentTrek qua ' + HOT + ' để được xác nhận nhé.';\nreturn [{ json: { output } }];"
+      },
+      "id": "d24c7398-9c01-4140-b046-b4f91b8ff680",
+      "name": "F4 Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = String($json.effectiveText || '');\nconst tokens = t.match(/20\\d{2}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{4})?/g) || [];\nreturn [{ json: { product_request: t, rental_start: tokens[0] || '', rental_end: tokens[1] || '' } }];"
+      },
+      "id": "017693ea-a598-47d3-8ed9-3e453d79025e",
+      "name": "F5 Extract Dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "QprwC4T1M5xHB7li",
+          "cachedResultName": "SK05 – Rental Availability Checking"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "product_request": "={{ $json.product_request }}",
+            "rental_start": "={{ $json.rental_start }}",
+            "rental_end": "={{ $json.rental_end }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "product_request",
+              "displayName": "product_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "rental_start",
+              "displayName": "rental_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "rental_end",
+              "displayName": "rental_end",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "345f5325-2679-4b33-989c-24b0d256be28",
+      "name": "F5 Availability Check (SK05)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const money = (v) => Number(v).toLocaleString('en-US') + ' VND';\nconst range = (a, b) => (a === b ? money(a) : money(a) + ' - ' + money(b));\nconst HOT = '0798 138 804';\nconst r = $input.first().json;\nlet output;\nif (!r.valid_request) {\n  const need = (r.missing_information || []).concat(r.validation_errors || []);\n  output = 'Để kiểm tra lịch thuê, mình cần bạn bổ sung: ' + need.join('; ') + '. Bạn nhớ ghi ngày đầy đủ cả năm (ví dụ 05/12/2026).';\n} else {\n  output = 'Mình đã ghi nhận yêu cầu thuê từ ' + r.rental_start + ' đến ' + r.rental_end + '. Hiện chưa có dữ liệu tồn kho thực tế nên mình chưa thể xác nhận còn hay hết hàng. Bạn vui lòng liên hệ RentTrek qua ' + HOT + ' để được xác nhận nhé.';\n}\nreturn [{ json: { output } }];"
+      },
+      "id": "b09a3f1b-b269-4d06-ba46-90e8e6048394",
+      "name": "F5 Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "sACbvlI0W51oJn6t",
+          "cachedResultName": "SK06 – Rental Cart & Booking Support"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_request": "={{ $json.effectiveText }}"
+          },
+          "matchingColumns": [
+            "booking_request"
+          ],
+          "schema": [
+            {
+              "id": "booking_request",
+              "displayName": "booking_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "058e12b3-5936-427b-9189-c6432fa7eb5e",
+      "name": "F6 Booking Draft (SK06)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const money = (v) => Number(v).toLocaleString('en-US') + ' VND';\nconst range = (a, b) => (a === b ? money(a) : money(a) + ' - ' + money(b));\nconst HOT = '0798 138 804';\nconst r = $input.first().json;\nconst items = (r.requested_items || []).map((i) => '- ' + i.category + ' x ' + (i.quantity === null || i.quantity === undefined ? '?' : i.quantity) + (i.capacity_liters ? ' (' + i.capacity_liters + 'L)' : '')).join('\\n');\nlet output;\nif (r.information_complete) {\n  output = 'Mình đã tổng hợp yêu cầu thuê của bạn (bản nháp, chưa phải đơn đã xác nhận):\\n' + items + '\\nThời gian: ' + r.rental_start + ' đến ' + r.rental_end + '.';\n} else {\n  output = 'Mình đã ghi nhận yêu cầu thuê' + (items ? ':\\n' + items : '') + '\\nBạn vui lòng bổ sung: ' + (r.missing_information || []).join('; ') + '.';\n}\noutput += '\\nĐơn chỉ được xác nhận khi RentTrek kiểm tra hàng và giá. Bạn liên hệ ' + HOT + ' để chốt đơn nhé.';\nreturn [{ json: { output } }];"
+      },
+      "id": "5fbc63c8-6e13-44ef-83e8-a5909d6cbe16",
+      "name": "F6 Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "4alervwjaW8mOuhJ",
+          "cachedResultName": "SK07 – Customer Support & Human Handoff"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "support_request": "={{ $json.effectiveText }}"
+          },
+          "matchingColumns": [
+            "support_request"
+          ],
+          "schema": [
+            {
+              "id": "support_request",
+              "displayName": "support_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "66cc7b51-1b9d-4bf6-8d59-abb132463954",
+      "name": "F7 Support Triage (SK07)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        2224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst c = r.contact || {};\nconst output = r.guidance + '\\nLiên hệ nhân viên: ' + (c.phone || '0798 138 804') + (c.instagram ? ' | Instagram ' + c.instagram : '') + '\\n' + (r.website_contact_marker || '');\nreturn [{ json: { output } }];"
+      },
+      "id": "1ad58dfc-1c06-4605-a37c-30eb372a53a7",
+      "name": "F7 Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        2224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reply\": $json.reply } }}",
+        "options": {}
+      },
+      "id": "a110214f-838f-4880-9a8f-acc3c96feb9d",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 01 - Product Discovery",
+        "height": 224,
+        "width": 800,
+        "color": 4
+      },
+      "id": "f3f68d15-5be6-4c53-9a45-99c02ded27c8",
+      "name": "Sticky Note f3f68d15",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        16,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 02 - Trekking Gear Advisor (AI Agent)",
+        "height": 432,
+        "width": 528,
+        "color": 5
+      },
+      "id": "89a803e8-e498-400b-b0a8-be5dca0e434a",
+      "name": "Sticky Note 89a803e8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 03 - Rental Pricing & Budget",
+        "height": 224,
+        "width": 576,
+        "color": 3
+      },
+      "id": "a0b26d86-bb11-4935-978c-3172988d3cac",
+      "name": "Sticky Note a0b26d86",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        32,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 04 - Rental Policy & FAQ",
+        "height": 224,
+        "width": 576,
+        "color": 6
+      },
+      "id": "9bef2a2e-129c-4649-bf6b-6cac9caaeae3",
+      "name": "Sticky Note 9bef2a2e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        32,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 05 - Rental Availability",
+        "height": 224,
+        "width": 800,
+        "color": 7
+      },
+      "id": "e73962fb-a6d1-4c23-bb07-86e2857c83f1",
+      "name": "Sticky Note e73962fb",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 06 - Rental Cart & Booking (chỉ bản nháp)",
+        "height": 224,
+        "width": 576,
+        "color": 2
+      },
+      "id": "760ab5ad-7368-47d2-b910-6def128a6813",
+      "name": "Sticky Note 760ab5ad",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        32,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flow 07 - Customer Support",
+        "height": 224,
+        "width": 576
+      },
+      "id": "cc97567d-9b59-40f4-99b9-552e998a8ac8",
+      "name": "Sticky Note cc97567d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        32,
+        1264
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Intent Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Router": {
+      "main": [
+        [
+          {
+            "node": "Route to Flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route to Flow": {
+      "main": [
+        [
+          {
+            "node": "F1 Extract Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "F2 Trekking Gear Advisor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "F3 Pricing Lookup (SK03)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "F4 Policy Lookup (SK04)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "F5 Extract Dates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "F6 Booking Draft (SK06)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "F7 Support Triage (SK07)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F1 Extract Keyword": {
+      "main": [
+        [
+          {
+            "node": "F1 Product Search (SK01)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F1 Product Search (SK01)": {
+      "main": [
+        [
+          {
+            "node": "F1 Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F1 Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standardize Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F2 Trekking Gear Advisor": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "F2 Trekking Gear Advisor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "F2 Trekking Gear Advisor",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK01 - Product Discovery'": {
+      "ai_tool": [
+        [
+          {
+            "node": "F2 Trekking Gear Advisor",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK02 - Trekking Gear Recommendation'": {
+      "ai_tool": [
+        [
+          {
+            "node": "F2 Trekking Gear Advisor",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F3 Pricing Lookup (SK03)": {
+      "main": [
+        [
+          {
+            "node": "F3 Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F3 Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F4 Policy Lookup (SK04)": {
+      "main": [
+        [
+          {
+            "node": "F4 Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F4 Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F5 Extract Dates": {
+      "main": [
+        [
+          {
+            "node": "F5 Availability Check (SK05)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F5 Availability Check (SK05)": {
+      "main": [
+        [
+          {
+            "node": "F5 Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F5 Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F6 Booking Draft (SK06)": {
+      "main": [
+        [
+          {
+            "node": "F6 Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F6 Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F7 Support Triage (SK07)": {
+      "main": [
+        [
+          {
+            "node": "F7 Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "F7 Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Standardize Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "014de209-86da-48a4-86d1-059d8a147f82",
+  "nodeGroups": [],
+  "id": "aTMSc6klFOuihnSS",
+  "tags": []
+}

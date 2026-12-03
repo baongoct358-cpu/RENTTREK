@@ -1,0 +1,93 @@
+{
+  "name": "SK01 - Product Discovery",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "42758a9b-683e-4e5e-ab5d-76814ec63467",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "PpTKMsjHa18W55ne",
+          "mode": "list",
+          "cachedResultName": "RentTrek SK01 danh muc mau tu GitHub",
+          "cachedResultUrl": "/projects/83cAVvNVY5G19KJy/datatables/PpTKMsjHa18W55ne"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6dc03863-9548-4542-bf19-4838c8e36f7c",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst products = $input.all().map(item => item.json);\n\nconst query = String(\n  $('When Executed by Another Workflow').first().json.query || ''\n).trim();\n\nfunction normalize(text) {\n  return String(text ?? '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd')\n    .replace(/[^a-z0-9]+/g, ' ')\n    .trim();\n}\n\nconst stopWords = new Set([\n  'shop', 'co', 'khong', 'cho', 'minh', 'toi',\n  'tim', 'kiem', 'muon', 'can', 'thue',\n  'san', 'pham', 'nao', 'vay', 'nhe'\n]);\n\nconst keywords = normalize(query)\n  .split(/\\s+/)\n  .filter(word => word && !stopWords.has(word));\n\nconst matches = products.filter(product => {\n  const text = normalize([\n    product.product_id,\n    product.product_name,\n    product.category,\n    product.size,\n    product.capacity,\n    product.description\n  ].join(' '));\n\n  const words = new Set(text.split(/\\s+/));\n\n  return keywords.length > 0 &&\n    keywords.every(word => words.has(word));\n});\n\nreturn [{\n  json: {\n    query,\n    total_products: products.length,\n    found_count: matches.length,\n    products: matches.slice(0, 10).map(p => ({\n      product_id: p.product_id,\n      product_name: p.product_name,\n      category: p.category,\n      size: p.size,\n      capacity: p.capacity,\n      rental_price: p.rental_price,\n      rental_price_max: p.rental_price_max,\n      description: p.description,\n      product_url: p.product_url\n    })),\n    message: matches.length\n      ? \"Đã tìm thấy sản phẩm trong danh mục RentTrek.\"\n      : \"Không tìm thấy sản phẩm khớp từ khóa trong dữ liệu hiện có.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "84b04d32-8097-42a8-8171-b3b63a619c34",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5c238420-9e8a-49db-80d1-b81515988c1e",
+  "nodeGroups": [],
+  "id": "KeRHVAf4Gk0iFkIz",
+  "tags": []
+}

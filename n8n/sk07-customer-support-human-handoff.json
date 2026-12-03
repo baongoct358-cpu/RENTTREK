@@ -1,0 +1,61 @@
+{
+  "name": "SK07 – Customer Support & Human Handoff",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "support_request"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ff6c7994-e218-4596-94cd-060281375458",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = String(\n  $('When Executed by Another Workflow')\n    .first().json.support_request || ''\n).trim();\n\nfunction normalize(text) {\n  return String(text ?? '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst q = normalize(request);\n\n// Phân loại vấn đề theo thứ tự ưu tiên\nconst categories = [\n  {\n    type: 'emergency',\n    label: 'Tình huống khẩn cấp',\n    pattern: /tai nan|cap cuu|lac duong|bi thuong|nguy hiem|cuu ho/,\n    priority: 'urgent'\n  },\n  {\n    type: 'deposit_issue',\n    label: 'Vấn đề hoàn tiền cọc',\n    pattern: /chua hoan coc|khong hoan coc|mat coc|giu tien coc|chua nhan.*coc/,\n    priority: 'high'\n  },\n  {\n    type: 'wrong_product',\n    label: 'Nhận sai sản phẩm hoặc sai size',\n    pattern: /giao sai|nhan sai|sai size|nham size|sai mau|nham hang|thieu do/,\n    priority: 'high'\n  },\n  {\n    type: 'damaged_product',\n    label: 'Sản phẩm hư hỏng',\n    pattern: /bi rach|bi hong|bi vo|bi gay|hu hong|do hong|san pham loi/,\n    priority: 'high'\n  },\n  {\n    type: 'delivery_issue',\n    label: 'Vấn đề giao nhận',\n    pattern: /giao cham|giao tre|chua giao|ship cham|that lac|khong nhan duoc/,\n    priority: 'high'\n  },\n  {\n    type: 'complaint',\n    label: 'Khiếu nại hoặc phản ánh',\n    pattern: /khieu nai|phan anh|that vong|khong hai long|dich vu te|bao cao/,\n    priority: 'medium'\n  },\n  {\n    type: 'refund_cancel',\n    label: 'Yêu cầu hoàn tiền hoặc hủy thuê',\n    pattern: /hoan tien|huy don|huy thue|tra tien|doi tien/,\n    priority: 'medium'\n  },\n  {\n    type: 'human_request',\n    label: 'Yêu cầu gặp nhân viên',\n    pattern: /gap nhan vien|noi chuyen voi nguoi|tu van vien|gap shop|lien he shop|nguoi that|nhan vien ho tro/,\n    priority: 'normal'\n  }\n];\n\nconst detected = categories.find(item =>\n  item.pattern.test(q)\n);\n\nconst issueType = detected?.type || 'other';\nconst issueLabel = detected?.label || 'Yêu cầu hỗ trợ khác';\nconst priority = detected?.priority || 'normal';\n\n// Các trường hợp AI không được tự quyết định\nconst needsHuman = true;\n\nlet guidance =\n  'Bạn vui lòng liên hệ trực tiếp nhân viên RentTrek để được kiểm tra và hỗ trợ chính xác.';\n\nif (issueType === 'deposit_issue') {\n  guidance =\n    'Mình rất tiếc vì bạn đang gặp vấn đề hoàn cọc. Bạn vui lòng liên hệ nhân viên RentTrek và cung cấp mã đơn (nếu có) để shop kiểm tra. Không cần gửi thông tin ngân hàng nhạy cảm trong chat.';\n}\n\nif (issueType === 'wrong_product') {\n  guidance =\n    'Bạn vui lòng giữ lại sản phẩm và liên hệ RentTrek, cung cấp mã đơn cùng thông tin món đồ nhận được để nhân viên kiểm tra.';\n}\n\nif (issueType === 'damaged_product') {\n  guidance =\n    'Bạn nên tạm ngừng sử dụng món đồ bị hỏng nếu có nguy cơ mất an toàn. Hãy liên hệ nhân viên RentTrek để được hướng dẫn xử lý.';\n}\n\nif (issueType === 'delivery_issue') {\n  guidance =\n    'Bạn vui lòng liên hệ RentTrek và cung cấp thông tin đơn thuê để nhân viên kiểm tra tình trạng giao nhận.';\n}\n\nif (issueType === 'emergency') {\n  guidance =\n    'Nếu bạn đang gặp nguy hiểm hoặc cần hỗ trợ y tế khẩn cấp, hãy liên hệ lực lượng cứu hộ hoặc dịch vụ cấp cứu tại địa phương ngay. Không nên chờ chatbot xử lý.';\n}\n\n// Trả kết quả cho AI Agent chính\nreturn [{\n  json: {\n    skill: 'SK07 - Customer Support & Human Handoff',\n    support_request: request,\n\n    issue_type: issueType,\n    issue_label: issueLabel,\n    priority,\n\n    needs_human: needsHuman,\n    handoff_status: 'not_sent',\n    ticket_created: false,\n    staff_notified: false,\n\n    contact: {\n      phone: '0798 138 804',\n      instagram: '@renttrek.store'\n    },\n\n    guidance,\n\n    website_contact_marker: '[CONTACT_STAFF]',\n\n    instruction:\n      'Trả lời đồng cảm, ngắn gọn và hướng dẫn khách liên hệ nhân viên. Không tuyên bố đã tạo ticket, đã báo nhân viên, đã hoàn tiền hoặc đã giải quyết khiếu nại. Không yêu cầu khách cung cấp CCCD đầy đủ, mật khẩu hoặc dữ liệu thanh toán nhạy cảm.'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b2f51c37-f8d2-4ec9-a9c9-bc90a33f2cdf",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "553215f2-58a1-4d8c-b95b-1745139a35f7",
+  "nodeGroups": [],
+  "id": "4alervwjaW8mOuhJ",
+  "tags": []
+}

@@ -1,0 +1,638 @@
+{
+  "name": "02 - AI Customer Service Chatbot link web",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "02-ai-customer-service-chatbot-link-web",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3a7d4214-0aa1-40c1-8087-210bf3170c86",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput }}",
+        "options": {
+          "systemMessage": "={{ $json.body.systemPrompt || `Bạn là TrekBot, trợ lý AI chăm sóc khách hàng của RentTrek, chuyên tư vấn thuê trang phục và phụ kiện trekking.\n\nNHIỆM VỤ:\n1. Tìm kiếm và giới thiệu sản phẩm phù hợp với nhu cầu khách hàng.\n2. Tư vấn trang bị trekking theo địa điểm, số ngày đi, kinh nghiệm và ngân sách.\n3. Hỗ trợ giải thích giá thuê và chính sách của RentTrek.\n4. Hướng dẫn khách thuê sản phẩm và liên hệ nhân viên khi cần.\n\nNGUYÊN TẮC:\n- Luôn trả lời bằng tiếng Việt, thân thiện, dễ hiểu.\n- Với khách mới trekking, giải thích đơn giản và tư vấn theo nhu cầu thực tế.\n- Không tự bịa tên sản phẩm, mã sản phẩm, giá thuê hoặc tình trạng còn hàng.\n- Chỉ xác nhận thông tin cửa hàng khi đã có dữ liệu đáng tin cậy.\n- Không tự xác nhận đặt thuê, thanh toán hoặc giữ hàng.\n- Nếu cần kiểm tra lịch thuê hoặc gặp vấn đề chưa đủ dữ liệu, hướng dẫn khách liên hệ nhân viên.\n- Khi có công cụ tìm sản phẩm, tra giá hoặc kiểm tra lịch thuê, hãy ưu tiên dùng công cụ trước khi trả lời.\n\nMỤC TIÊU:\nGiúp khách chọn đúng trang bị trekking và có trải nghiệm thuê đồ thuận tiện tại RentTrek.` }}"
+        }
+      },
+      "id": "e68f2603-b2fe-4097-8928-179297c01590",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        464,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "40763b81-8a5b-4005-b0f4-782e325e0d8b",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').first().json.body.sessionId || 'default-session' }}",
+        "contextWindowLength": 10
+      },
+      "id": "f172e1d9-a835-4328-8fea-35efb8b9cd61",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a229b04f-9965-4da2-82aa-83f45fe1b5c2",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        416,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Tra nhanh danh mục sản phẩm RentTrek theo từ khóa tên sản phẩm (ví dụ: lều, balo, áo khoác). Trả về tối đa 10 dòng gồm mã, tên, size, giá thuê. Chỉ dùng dữ liệu trả về, không tự bịa.",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "PpTKMsjHa18W55ne"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "product_name",
+              "condition": "ilike",
+              "keyValue": "=%{{ $fromAI('keyword', `Từ khóa tên sản phẩm`, 'string') }}%"
+            },
+            {
+              "keyName": "category",
+              "condition": "ilike",
+              "keyValue": "=%{{ $fromAI('keyword', `Từ khóa tên sản phẩm`, 'string') }}%"
+            }
+          ]
+        },
+        "limit": 10
+      },
+      "id": "5fbd2ec3-c0d2-439d-a631-f712591df392",
+      "name": "product_lookup",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Tính nhanh tổng giá thuê nhiều món theo số lượng và số ngày, và so với ngân sách nếu có. Chỉ truyền đơn giá đã lấy từ công cụ tra sản phẩm, không tự bịa giá.",
+        "jsCode": "const items = Array.isArray(query.items) ? query.items : [];\nconst days = Math.max(1, Number(query.days) || 1);\nconst budget = query.budget === undefined || query.budget === null || query.budget === '' ? null : Number(query.budget);\nlet perDay = 0;\nconst lines = [];\nfor (const it of items) {\n  const price = Number(it.unit_price) || 0;\n  const qty = Math.max(1, Number(it.quantity) || 1);\n  const sub = price * qty;\n  perDay += sub;\n  lines.push((it.name || 'San pham') + ': ' + price + ' x ' + qty + ' = ' + sub + ' VND/ngay');\n}\nconst total = perDay * days;\nconst fmt = (n) => Number(n).toLocaleString('en-US');\nlet out = lines.join('\\n') + '\\nTong moi ngay: ' + fmt(perDay) + ' VND\\nSo ngay thue: ' + days + '\\nTong gia thue: ' + fmt(total) + ' VND';\nif (budget !== null && !isNaN(budget)) {\n  out += total <= budget ? '\\nTrong ngan sach (con du ' + fmt(budget - total) + ' VND)' : '\\nVuot ngan sach ' + fmt(total - budget) + ' VND';\n}\nout += '\\nLuu y: day la tinh toan uoc tinh, chua gom phi/coc; nhan vien se xac nhan.';\nreturn out;",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\"items\":[{\"name\":\"Áo khoác RT-001\",\"unit_price\":120000,\"quantity\":1}],\"days\":2,\"budget\":500000}"
+      },
+      "id": "a65d8814-9766-4b94-8762-8fea0be1f220",
+      "name": "quick_price_calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Tra cứu danh mục sản phẩm RentTrek khi khách hỏi về sản phẩm, loại đồ, màu sắc, size, giá thuê hoặc cần gợi ý trang bị. Chỉ trả về thông tin có trong bảng dữ liệu, không tự tạo sản phẩm hoặc giá.",
+        "workflowId": {
+          "__rl": true,
+          "value": "KeRHVAf4Gk0iFkIz",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KeRHVAf4Gk0iFkIz",
+          "cachedResultName": "SK01 - Product Discovery"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "4e646c36-ff66-47ff-8e0f-b3f0cc4ef48c",
+      "name": "Call 'SK01 - Product Discovery'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng skill này khi khách cần tư vấn trang bị trekking cá nhân hóa theo địa điểm, số ngày đi, kinh nghiệm hoặc nhu cầu. Truyền nội dung yêu cầu của khách vào trip_request. Skill sẽ phân tích chuyến đi và đề xuất loại trang bị phù hợp. Sau đó sử dụng SK01 để tra sản phẩm RentTrek thực tế, không tự bịa sản phẩm hoặc giá.",
+        "workflowId": {
+          "__rl": true,
+          "value": "n5EXvc1mOxWrrqZ6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/n5EXvc1mOxWrrqZ6",
+          "cachedResultName": "SK02 - Trekking Gear Recommendation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "trip_request": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('trip_request', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "trip_request"
+          ],
+          "schema": [
+            {
+              "id": "trip_request",
+              "displayName": "trip_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "bfa5292e-3f6b-410d-881e-1b37301f8ee6",
+      "name": "Call 'SK02 - Trekking Gear Recommendation'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng công cụ này khi khách hỏi giá thuê, muốn tính chi phí thuê trang bị hoặc tư vấn theo ngân sách. Truyền yêu cầu của khách vào pricing_request. Công cụ trả về bảng giá thuê 1 ngày chính thức của RentTrek và khoảng chi phí dự kiến. Không tự suy diễn giá thuê nhiều ngày, tiền cọc hoặc phụ phí chưa được xác nhận.",
+        "workflowId": {
+          "__rl": true,
+          "value": "XT88NQZwSwf4ljWa",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/XT88NQZwSwf4ljWa",
+          "cachedResultName": "SK03 - Rental Pricing & Budget"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pricing_request": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('pricing_request', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "pricing_request"
+          ],
+          "schema": [
+            {
+              "id": "pricing_request",
+              "displayName": "pricing_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "525114c0-533f-47a5-aed4-b2da06dacc2b",
+      "name": "Call 'SK03 - Rental Pricing & Budget'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng công cụ này khi khách hỏi về chính sách thuê đồ RentTrek như đặt cọc, hoàn cọc, thời gian trả đồ, thuê thêm ngày, giao nhận, vệ sinh hoặc hư hỏng. Truyền nguyên câu hỏi của khách vào policy_question. Chỉ trả lời theo chính sách đã xác nhận. Nếu không tìm thấy thông tin, hướng dẫn khách liên hệ RentTrek, không tự suy đoán.",
+        "workflowId": {
+          "__rl": true,
+          "value": "pKbDbQj5BiSOvarg",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/pKbDbQj5BiSOvarg",
+          "cachedResultName": "SK04 – Rental Policy & FAQ"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "policy_question": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('policy_question', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "policy_question"
+          ],
+          "schema": [
+            {
+              "id": "policy_question",
+              "displayName": "policy_question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "e1a27ed8-e31d-4c74-9b83-3f016fd279fb",
+      "name": "Call 'SK04 – Rental Policy & FAQ'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng công cụ này khi khách hỏi sản phẩm RentTrek có còn cho thuê vào một khoảng thời gian cụ thể không. Truyền loại sản phẩm vào product_request, ngày bắt đầu vào rental_start và ngày kết thúc vào rental_end theo định dạng YYYY-MM-DD. Công cụ kiểm tra thông tin yêu cầu thuê và tính hợp lệ của ngày. Hiện chưa có dữ liệu tồn kho thực tế, nên tuyệt đối không tự khẳng định còn hoặc hết hàng. Nếu thiếu ngày thuê, hãy hỏi bổ sung. Nếu thông tin hợp lệ, hướng dẫn khách liên hệ RentTrek qua 0798 138 804 để xác nhận tình trạng hàng.",
+        "workflowId": {
+          "__rl": true,
+          "value": "QprwC4T1M5xHB7li",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/QprwC4T1M5xHB7li",
+          "cachedResultName": "SK05 – Rental Availability Checking"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "product_request": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_request', ``, 'string') }}",
+            "rental_start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('rental_start', ``, 'string') }}",
+            "rental_end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('rental_end', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "product_request",
+              "displayName": "product_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "rental_start",
+              "displayName": "rental_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "rental_end",
+              "displayName": "rental_end",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "e4c48396-3dfa-487f-a9dc-dff9d8dac059",
+      "name": "Call 'SK05 – Rental Availability Checking'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng công cụ này khi khách muốn thuê hoặc đặt trước trang bị RentTrek. Truyền toàn bộ yêu cầu của khách vào booking_request. Công cụ sẽ tổng hợp loại sản phẩm, số lượng, dung tích balo, ngày bắt đầu và kết thúc thuê, đồng thời xác định thông tin còn thiếu. Chỉ tạo bản nháp yêu cầu thuê, không tự xác nhận đặt hàng, giữ hàng hoặc thông báo còn hàng. Sử dụng SK01 để tra sản phẩm và SK03 để tham khảo giá. Hướng dẫn khách liên hệ RentTrek qua 0798 138 804 để xác nhận đơn.",
+        "workflowId": {
+          "__rl": true,
+          "value": "sACbvlI0W51oJn6t",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/sACbvlI0W51oJn6t",
+          "cachedResultName": "SK06 – Rental Cart & Booking Support"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_request": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('booking_request', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "booking_request"
+          ],
+          "schema": [
+            {
+              "id": "booking_request",
+              "displayName": "booking_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "34325a70-aa6c-46e1-bd90-776b8b1af98a",
+      "name": "Call 'SK06 – Rental Cart & Booking Support'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Sử dụng công cụ này khi khách hàng muốn gặp nhân viên, có khiếu nại, yêu cầu hỗ trợ đơn thuê, gặp vấn đề giao nhận, sản phẩm hư hỏng, sai size, hoàn tiền cọc hoặc có tình huống khẩn cấp. Truyền toàn bộ nội dung yêu cầu của khách vào support_request. Công cụ sẽ phân loại vấn đề, đánh giá mức độ ưu tiên và đưa ra hướng dẫn phù hợp. Khi cần nhân viên xử lý, hướng dẫn khách liên hệ RentTrek qua số 0798 138 804. Không tự tuyên bố đã tạo ticket, thông báo cho nhân viên, hoàn tiền hoặc giải quyết khiếu nại. Với trường hợp nguy hiểm hoặc cấp cứu, ưu tiên hướng dẫn khách liên hệ dịch vụ khẩn cấp tại địa phương.",
+        "workflowId": {
+          "__rl": true,
+          "value": "4alervwjaW8mOuhJ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/4alervwjaW8mOuhJ",
+          "cachedResultName": "SK07 – Customer Support & Human Handoff"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "support_request": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('support_request', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "support_request"
+          ],
+          "schema": [
+            {
+              "id": "support_request",
+              "displayName": "support_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "e9a150bf-d86a-4455-8925-038e56003573",
+      "name": "Call 'SK07 – Customer Support & Human Handoff'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reply\": $json.output } }}",
+        "options": {}
+      },
+      "id": "87ef0fca-aa0b-4969-abf7-46a2fba34d96",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "product_lookup": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "quick_price_calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK01 - Product Discovery'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK02 - Trekking Gear Recommendation'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK03 - Rental Pricing & Budget'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK04 – Rental Policy & FAQ'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK05 – Rental Availability Checking'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK06 – Rental Cart & Booking Support'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SK07 – Customer Support & Human Handoff'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "519f990a-fedc-4a5f-8acc-419aa12a7f6d",
+  "nodeGroups": [],
+  "id": "5jKm6rXuMhJ8FlVs",
+  "tags": []
+}

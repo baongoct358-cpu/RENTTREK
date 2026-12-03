@@ -1,0 +1,61 @@
+{
+  "name": "SK02 - Trekking Gear Recommendation",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "trip_request"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ccc80ea0-1a91-4e56-ba5c-09a6f7ccfb2a",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = String(\n  $input.first().json.trip_request || \"\"\n).trim();\n\nfunction normalize(text) {\n  return String(text)\n    .toLowerCase()\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .replace(/đ/g, \"d\");\n}\n\nconst q = normalize(request);\n\n// 1. Nhận diện địa điểm trekking\nconst destinations = [\n  [\"ta xua\", \"Tà Xùa\"],\n  [\"fansipan\", \"Fansipan\"],\n  [\"lao than\", \"Lảo Thẩn\"],\n  [\"bidoup\", \"Bidoup\"],\n  [\"pu luong\", \"Pù Luông\"],\n  [\"ta nang\", \"Tà Năng\"],\n  [\"langbiang\", \"Langbiang\"]\n];\n\nconst destination =\n  destinations.find(([keyword]) => q.includes(keyword))?.[1]\n  || null;\n\n// 2. Nhận diện kinh nghiệm\nconst beginner =\n  /lan dau|nguoi moi|moi di|chua tung|chua biet|newbie/.test(q);\n\nconst experience = beginner\n  ? \"Người mới\"\n  : /kinh nghiem|lau nam|chuyen nghiep/.test(q)\n    ? \"Đã có kinh nghiệm\"\n    : \"Chưa xác định\";\n\n// 3. Nhận diện số ngày\nlet days = null;\nconst compact = q.match(/(\\d+)\\s*n\\s*(\\d+)\\s*d/);\nconst written = q.match(/(\\d+)\\s*ngay\\s*(\\d+)\\s*dem/);\nconst daysOnly = q.match(/(\\d+)\\s*ngay/);\n\nif (compact) days = Number(compact[1]);\nelse if (written) days = Number(written[1]);\nelse if (daysOnly) days = Number(daysOnly[1]);\nelse if (/trong ngay|di ve trong ngay|1d/.test(q)) days = 1;\n\n// 4. Gợi ý dung tích balo theo chuyến đi\nlet backpack = \"Chọn dung tích sau khi xác định pack list\";\n\nif (days === 1) {\n  backpack = \"Tham khảo balo 15-25L cho chuyến đi trong ngày\";\n} else if (days === 2) {\n  backpack = \"Tham khảo balo 25-40L tùy đồ mang theo\";\n} else if (days >= 3) {\n  backpack = \"Cân nhắc balo từ 40L, tùy nhu cầu mang đồ và hậu cần\";\n}\n\n// 5. Gợi ý nhóm trang bị\nconst recommendations = [\n  {\n    category: \"Giày trekking\",\n    priority: \"Cao\",\n    advice: beginner\n      ? \"Ưu tiên giày vừa chân, bám tốt, đã thử đi bộ trước chuyến đi; không chọn chỉ theo kiểu dáng.\"\n      : \"Chọn giày có độ bám, độ nâng đỡ và độ vừa vặn phù hợp địa hình.\"\n  },\n  {\n    category: \"Balo trekking\",\n    priority: \"Cao\",\n    advice: backpack + \". Ưu tiên đeo vừa lưng, phân bổ tải trọng tốt.\"\n  },\n  {\n    category: \"Áo khoác\",\n    priority: \"Cao\",\n    advice: \"Chọn theo dự báo thời tiết thực tế; ưu tiên dễ phối lớp và có khả năng chống gió hoặc mưa khi cần.\"\n  },\n  {\n    category: \"Quần trekking\",\n    priority: \"Trung bình\",\n    advice: \"Ưu tiên quần thoải mái khi vận động, nhanh khô, không hạn chế bước chân.\"\n  },\n  {\n    category: \"Gậy trekking\",\n    priority: beginner ? \"Cao\" : \"Tùy địa hình\",\n    advice: \"Cân nhắc khi cung đường có dốc, đặc biệt lúc xuống dốc; cần điều chỉnh đúng chiều dài.\"\n  }\n];\n\n// 6. Thông tin còn thiếu\nconst questions = [];\n\nif (!destination) {\n  questions.push(\"Bạn dự định trekking ở đâu?\");\n}\nif (!days) {\n  questions.push(\"Chuyến đi của bạn kéo dài mấy ngày?\");\n}\nif (experience === \"Chưa xác định\") {\n  questions.push(\"Bạn đã từng trekking chưa?\");\n}\nif (!/ngan sach|budget|duoi \\d|tam \\d|trieu|k\\b/.test(q)) {\n  questions.push(\"Bạn dự kiến dành bao nhiêu tiền để thuê đồ?\");\n}\n\n// 7. Trả kết quả cho AI Agent chính\nreturn [{\n  json: {\n    skill: \"SK02 - Trekking Gear Recommendation\",\n    trip_request: request,\n    trip_profile: {\n      destination,\n      days,\n      experience\n    },\n    recommendations,\n    questions_to_clarify: questions.slice(0, 2),\n    suggested_SK01_queries: [\n      \"giày trekking\",\n      \"balo\",\n      \"áo khoác\",\n      \"quần trekking\",\n      \"gậy trekking\"\n    ],\n    safety_note:\n      \"Đây là tư vấn trang bị ban đầu. Cần kiểm tra thời tiết và điều kiện cung đường trước chuyến đi. Chỉ giới thiệu sản phẩm, giá và tình trạng thuê khi SK01 hoặc dữ liệu RentTrek xác nhận. Không tự bịa sản phẩm.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4df7ece4-766b-48eb-b239-e5721f920850",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b5f0ea0a-bad7-4908-af26-5cccec6f2d52",
+  "nodeGroups": [],
+  "id": "n5EXvc1mOxWrrqZ6",
+  "tags": []
+}

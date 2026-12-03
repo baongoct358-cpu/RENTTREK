@@ -1,0 +1,67 @@
+{
+  "name": "SK05 – Rental Availability Checking",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "product_request"
+            },
+            {
+              "name": "rental_start"
+            },
+            {
+              "name": "rental_end"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e929f698-a068-4a8e-bb0c-5e318e312509",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $('When Executed by Another Workflow')\n  .first().json;\n\nconst productRequest = String(\n  input.product_request ?? ''\n).trim();\n\nconst startInput = String(\n  input.rental_start ?? ''\n).trim();\n\nconst endInput = String(\n  input.rental_end ?? ''\n).trim();\n\n// Chuẩn hóa ngày về YYYY-MM-DD\nfunction parseDate(value) {\n  if (!value) return null;\n\n  let year, month, day;\n\n  // Dạng 2026-12-05\n  let match = value.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);\n\n  if (match) {\n    year = Number(match[1]);\n    month = Number(match[2]);\n    day = Number(match[3]);\n  } else {\n    // Dạng Việt Nam: 05/12/2026\n    match = value.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);\n\n    if (!match) return null;\n\n    day = Number(match[1]);\n    month = Number(match[2]);\n    year = Number(match[3]);\n  }\n\n  if (year < 2000 || year > 2100) return null;\n\n  const date = new Date(\n    Date.UTC(year, month - 1, day)\n  );\n\n  if (\n    date.getUTCFullYear() !== year ||\n    date.getUTCMonth() + 1 !== month ||\n    date.getUTCDate() !== day\n  ) {\n    return null;\n  }\n\n  return date.toISOString().slice(0, 10);\n}\n\nconst startDate = parseDate(startInput);\nconst endDate = parseDate(endInput);\n\nconst missing = [];\n\nif (!productRequest) {\n  missing.push('Tên hoặc loại sản phẩm muốn thuê');\n}\n\nif (!startInput) {\n  missing.push('Ngày bắt đầu thuê');\n}\n\nif (!endInput) {\n  missing.push('Ngày kết thúc thuê');\n}\n\nconst errors = [];\n\nif (startInput && !startDate) {\n  errors.push(\n    'Ngày bắt đầu không hợp lệ hoặc thiếu năm'\n  );\n}\n\nif (endInput && !endDate) {\n  errors.push(\n    'Ngày kết thúc không hợp lệ hoặc thiếu năm'\n  );\n}\n\nif (\n  startDate &&\n  endDate &&\n  endDate < startDate\n) {\n  errors.push(\n    'Ngày kết thúc phải bằng hoặc sau ngày bắt đầu'\n  );\n}\n\nconst ready =\n  missing.length === 0 &&\n  errors.length === 0;\n\nreturn [{\n  json: {\n    skill: 'SK05 - Rental Availability Checking',\n\n    product_request: productRequest,\n    rental_start: startDate,\n    rental_end: endDate,\n\n    valid_request: ready,\n    missing_information: missing,\n    validation_errors: errors,\n\n    availability_status: 'not_checked',\n    available_quantity: null,\n\n    message: !ready\n      ? 'Cần bổ sung hoặc sửa thông tin trước khi kiểm tra tồn kho.'\n      : 'Đã xác định sản phẩm và khoảng ngày thuê. Chưa có dữ liệu tồn kho và lịch đặt thuê để xác nhận còn hàng.',\n\n    needs_inventory_lookup: ready,\n\n    instruction:\n      'Không khẳng định còn hàng hoặc hết hàng khi chưa kiểm tra dữ liệu tồn kho và lịch đặt thuê thực tế.'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2a77179b-6a20-400e-86a0-fd10758bcce5",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d0f408d9-b875-4175-ac09-37ef48536d25",
+  "nodeGroups": [],
+  "id": "QprwC4T1M5xHB7li",
+  "tags": []
+}

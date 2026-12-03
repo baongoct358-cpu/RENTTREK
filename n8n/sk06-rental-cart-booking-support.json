@@ -1,0 +1,61 @@
+{
+  "name": "SK06 – Rental Cart & Booking Support",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "booking_request"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5616211e-d77d-4f72-b7b6-50a9936aefbd",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = String(\n  $('When Executed by Another Workflow')\n    .first().json.booking_request || ''\n).trim();\n\n// 1. Chuẩn hóa tiếng Việt\nfunction normalize(text) {\n  return String(text ?? '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst q = normalize(request);\n\n// 2. Nhận diện sản phẩm và số lượng\nconst categories = [\n  { name: 'Balo', keyword: 'balo|ba lo' },\n  { name: 'Áo', keyword: 'ao khoac|ao' },\n  { name: 'Quần', keyword: 'quan' },\n  { name: 'Giày', keyword: 'giay' },\n  { name: 'Gậy', keyword: 'gay trekking|gay leo nui|gay' },\n  { name: 'Mũ', keyword: 'mu|non' },\n  { name: 'Kính', keyword: 'kinh' }\n];\n\nconst items = [];\n\nfor (const category of categories) {\n  const regex = new RegExp(\n    '\\\\b(?:' + category.keyword + ')\\\\b'\n  );\n\n  if (!regex.test(q)) continue;\n\n  const quantityRegex = new RegExp(\n    '(?:^|\\\\s)(\\\\d+)\\\\s*' +\n    '(?:cai|chiec|doi|bo)?\\\\s*' +\n    '(?:' + category.keyword + ')\\\\b'\n  );\n\n  const match = q.match(quantityRegex);\n\n  items.push({\n    category: category.name,\n    quantity: match ? Number(match[1]) : null,\n    quantity_confirmed: Boolean(match),\n    product_id: null,\n    exact_product_confirmed: false\n  });\n}\n\n// 3. Nhận diện dung tích balo\nconst capacityMatch = q.match(/\\b(\\d{2,3})\\s*l\\b/);\n\nif (capacityMatch) {\n  const balo = items.find(\n    item => item.category === 'Balo'\n  );\n\n  if (balo) {\n    balo.capacity_liters = Number(capacityMatch[1]);\n  }\n}\n\n// 4. Đọc và chuẩn hóa ngày thuê\nfunction parseDate(value) {\n  if (!value) return null;\n\n  let year, month, day;\n  let match = value.match(\n    /^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/\n  );\n\n  if (match) {\n    year = Number(match[1]);\n    month = Number(match[2]);\n    day = Number(match[3]);\n  } else {\n    match = value.match(\n      /^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/\n    );\n\n    if (!match) return null;\n\n    day = Number(match[1]);\n    month = Number(match[2]);\n    year = Number(match[3]);\n  }\n\n  const date = new Date(\n    Date.UTC(year, month - 1, day)\n  );\n\n  if (\n    date.getUTCFullYear() !== year ||\n    date.getUTCMonth() + 1 !== month ||\n    date.getUTCDate() !== day\n  ) {\n    return null;\n  }\n\n  return date.toISOString().slice(0, 10);\n}\n\nconst dateTokens = q.match(\n  /20\\d{2}-\\d{1,2}-\\d{1,2}|\\d{1,2}[\\/-]\\d{1,2}(?:[\\/-]\\d{4})?/g\n) || [];\n\nconst rentalStart = parseDate(dateTokens[0]);\nconst rentalEnd = parseDate(dateTokens[1]);\n\n// 5. Xác định thông tin còn thiếu\nconst missing = [];\n\nif (items.length === 0) {\n  missing.push('Sản phẩm muốn thuê');\n}\n\nif (items.some(item => item.quantity === null)) {\n  missing.push('Số lượng từng món');\n}\n\nif (!dateTokens[0]) {\n  missing.push('Ngày bắt đầu thuê');\n} else if (!rentalStart) {\n  missing.push('Ngày bắt đầu đầy đủ năm và hợp lệ');\n}\n\nif (!dateTokens[1]) {\n  missing.push('Ngày kết thúc thuê');\n} else if (!rentalEnd) {\n  missing.push('Ngày kết thúc đầy đủ năm và hợp lệ');\n}\n\nif (\n  rentalStart &&\n  rentalEnd &&\n  rentalEnd < rentalStart\n) {\n  missing.push('Khoảng ngày thuê hợp lệ');\n}\n\nconst informationComplete = missing.length === 0;\n\n// 6. Trả bản tóm tắt yêu cầu cho AI Agent\nreturn [{\n  json: {\n    skill: 'SK06 - Rental Cart & Booking Support',\n    booking_request: request,\n\n    requested_items: items,\n\n    rental_start: rentalStart,\n    rental_end: rentalEnd,\n\n    information_complete: informationComplete,\n    missing_information: missing,\n\n    booking_status: 'draft_only',\n    booking_confirmed: false,\n    inventory_verified: false,\n    total_price_confirmed: false,\n\n    message: informationComplete\n      ? 'Đã tổng hợp thông tin yêu cầu thuê. Cần kiểm tra sản phẩm, giá, tình trạng hàng và được shop xác nhận trước khi đặt thuê.'\n      : 'Đã ghi nhận yêu cầu thuê nhưng cần bổ sung thông tin còn thiếu.',\n\n    next_action:\n      'Dùng SK01 để tra sản phẩm, SK03 để tham khảo giá và SK05 để kiểm tra thông tin ngày thuê. Hướng dẫn khách liên hệ RentTrek qua 0798 138 804 để xác nhận đơn.',\n\n    safety_instruction:\n      'Đây chỉ là bản nháp yêu cầu thuê. Không tự tạo đơn hàng, giữ hàng, trừ tiền, xác nhận tồn kho hoặc thông báo đặt thuê thành công.'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fc43ff0b-c0ac-4339-9eca-ea5c3cf9c939",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f93b612f-d80b-412f-8a82-328696528444",
+  "nodeGroups": [],
+  "id": "sACbvlI0W51oJn6t",
+  "tags": []
+}

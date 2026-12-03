@@ -1,0 +1,93 @@
+{
+  "name": "SK03 - Rental Pricing & Budget",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "pricing_request"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        16
+      ],
+      "id": "5895c4f9-e862-4bb6-b53a-db0e85a1728b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "PpTKMsjHa18W55ne",
+          "mode": "list",
+          "cachedResultName": "RentTrek SK01 danh muc mau tu GitHub",
+          "cachedResultUrl": "/projects/83cAVvNVY5G19KJy/datatables/PpTKMsjHa18W55ne"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        16
+      ],
+      "id": "ab3459b5-e907-40ac-8ba7-a04959e17c8a",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = String(\n  $('When Executed by Another Workflow').first().json.pricing_request || ''\n).trim();\n\nfunction norm(text) {\n  return String(text ?? '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd');\n}\n\nconst q = norm(request);\n\n// Bảng giá RentTrek: VNĐ / 1 ngày\nconst priceList = [\n  { category: 'Mũ', min: 36000, max: 36000, pattern: /\\b(mu|non)\\b/ },\n  { category: 'Kính', min: 30000, max: 30000, pattern: /\\bkinh\\b/ },\n  { category: 'Áo', min: 100000, max: 120000, pattern: /\\bao\\b/ },\n  { category: 'Quần', min: 100000, max: 100000, pattern: /\\bquan\\b/ },\n  { category: 'Giày', min: 110000, max: 160000, pattern: /\\bgiay\\b/ },\n  { category: 'Balo', min: 110000, max: 160000, pattern: /\\b(balo|ba lo)\\b/ },\n  { category: 'Gậy', min: 46000, max: 46000, pattern: /\\bgay\\b/ }\n];\n\n// Nhận diện các nhóm sản phẩm khách hỏi\nconst selected = priceList\n  .filter(item => item.pattern.test(q))\n  .map(({ pattern, ...item }) => item);\n\n// Nhận diện số ngày\nconst duration = q.match(/\\b(\\d+)\\s*(ngay|n)\\b/);\nconst days = duration ? Number(duration[1]) : null;\n\n// Nhận diện ngân sách: 300k, 300 nghìn, 1 triệu...\nfunction getBudget(text) {\n  const short = text.match(\n    /\\b(\\d+(?:[.,]\\d+)?)\\s*(trieu|tr|nghin|ngan|k)\\b/\n  );\n\n  if (short) {\n    const number = Number(short[1].replace(',', '.'));\n    const multiplier = /^(trieu|tr)$/.test(short[2])\n      ? 1000000 : 1000;\n    return Math.round(number * multiplier);\n  }\n\n  const full = text.match(\n    /\\b(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,})\\s*(?:vnd|dong|d)?\\b/\n  );\n\n  return full\n    ? Number(full[1].replace(/[.,]/g, ''))\n    : null;\n}\n\nconst budget = getBudget(q);\n\n// Tính cho 1 sản phẩm mỗi nhóm, trong 1 ngày\nconst minTotal = selected.length\n  ? selected.reduce((sum, item) => sum + item.min, 0)\n  : null;\n\nconst maxTotal = selected.length\n  ? selected.reduce((sum, item) => sum + item.max, 0)\n  : null;\n\nlet budgetAssessment = 'Chưa có đủ thông tin';\n\nif (budget !== null && minTotal !== null) {\n  if (budget < minTotal) {\n    budgetAssessment = 'Ngân sách thấp hơn mức giá tối thiểu';\n  } else if (budget >= maxTotal) {\n    budgetAssessment = 'Đủ cho toàn bộ khoảng giá niêm yết 1 ngày';\n  } else {\n    budgetAssessment = 'Đủ cho một số lựa chọn trong khoảng giá';\n  }\n}\n\nreturn [{\n  json: {\n    skill: 'SK03 - Rental Pricing & Budget',\n    pricing_request: request,\n    rental_days_requested: days,\n    budget_vnd: budget,\n    daily_price_list: priceList.map(\n      ({ pattern, ...item }) => item\n    ),\n    selected_products: selected,\n    quantity_assumption: '1 sản phẩm mỗi nhóm',\n    one_day_min_vnd: minTotal,\n    one_day_max_vnd: maxTotal,\n    budget_assessment: budgetAssessment,\n    final_quote_available: days === 1,\n    note: days === 1\n      ? 'Đây là khoảng giá niêm yết cho 1 ngày, chưa bao gồm các khoản phí hoặc tiền cọc chưa được xác nhận.'\n      : 'Chỉ có bảng giá 1 ngày đã xác nhận. Chưa xác nhận cách tính tiền thuê nhiều ngày, nên không tự nhân giá hoặc tính phụ phí. Hãy hỏi thời gian thuê và chính sách thuê thêm ngày.',\n    instruction:\n      'Không tự xác nhận đặt thuê hay tồn kho. Nếu cần tên sản phẩm cụ thể, hãy dùng SK01.'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        16
+      ],
+      "id": "d07129f2-550b-4235-975c-3ecbc8ea0e7c",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "999cf84a-8fbd-4d83-ad30-3431368aaf2a",
+  "nodeGroups": [],
+  "id": "XT88NQZwSwf4ljWa",
+  "tags": []
+}
