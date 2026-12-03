@@ -42,4 +42,3 @@ Báo cáo theo dõi hiệu suất TikTok, Instagram và lưu lượng truy cập
 
 - **TikTok, Instagram và Website:** [Dashboard RentTrek trên Looker Studio](https://datastudio.google.com/u/0/reporting/4732f668-b907-4c6f-8191-682f73b3a039/page/r4MEG), kỳ 01–28/11/2026.
 - **Quy trình tổng hợp:** [Dữ liệu Social Media](n8n/01-social-media-data-integration.json), [tích hợp GA4](n8n/03-google-analytics-integration.json) và [báo cáo Marketing tổng hợp](n8n/04-integrated-marketing-report.json).
-- **Dữ liệu gốc và các kênh khác:** hồ sơ hiện chưa có tệp dữ liệu gốc hoặc báo cáo riêng cho Facebook.
