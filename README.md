@@ -23,6 +23,8 @@ Báo cáo theo dõi hiệu suất TikTok, Instagram và lưu lượng truy cập
 
 ### 1. AI Prompt Engineering
 
+- **Dashboard Looker Studio:** [Tổng hợp 7 vòng prompt thiết kế và phân tích Dashboard RentTrek](AI-PROMPTS-DASHBOARD.md).
+
 - **AI Agent TrekBot:** xem cấu hình prompt trong [workflow chatbot RentTrek](n8n/02-ai-customer-service-chatbot-link-web.json) và tài liệu [hướng dẫn tích hợp chatbot](HUONG-DAN-CHATBOT.md).
 - **Website:** xem [hướng dẫn dự án](HUONG-DAN.md) và [mã nguồn trang chủ](index.html). Prompt gốc dùng để xây website chưa có trong hồ sơ này.
 
